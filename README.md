@@ -1,0 +1,118 @@
+# Viral Hunter AI - Local Windows MVP
+
+A transparent trend research tool for YouTube Shorts candidates and manually supplied Facebook Reels metrics. It ranks velocity, acceleration, channel-relative lift, engagement, freshness and editorial follower potential. It does NOT download or repost source footage or scrape Facebook/TikTok.
+
+## Requirements
+
+- Windows 10/11
+- Python 3.11-3.13, available via `py -3`
+- Your own YouTube Data API v3 key (enable it in a Google Cloud project)
+- Optional: Ollama, `ollama pull qwen3:4b`
+
+## Install
+
+1. Extract the ZIP into a folder you control (avoid `Program Files`).
+2. Double-click `setup_windows.bat`.
+3. Open `.env` and set `YOUTUBE_API_KEY` to your real API key. Keep it secret. Restrict key usage to the YouTube Data API.
+4. Double-click `run_scan.bat` to collect candidates and save a first snapshot. Check `scan.log` for errors.
+5. Double-click `run_dashboard.bat` and open `http://127.0.0.1:8501`.
+6. Run the collector again after at least one hour to build a *measured* velocity; a single snapshot only provides an estimated views/hour since publishing.
+
+## Automation on Windows
+
+Open Task Scheduler -> Create Task -> Triggers -> New -> Daily, repeat every 3 hours for 1 day -> Actions -> Start a program -> select the full path of `run_scan.bat` -> Start in: enter the project folder -> Settings: do not start a new instance if already running. Use an account with local file write access. Windows must be on and connected to the internet for scheduled scans.
+
+At 8 scans/day x 8 searches each, planned discovery is 64 `search.list` calls/day, under the default 100-calls/day search bucket as documented in December 2026. Manual extra scans, retries and other apps using the same project can increase usage. Check actual quotas in Google Cloud.
+
+## Data acquisition
+
+- YouTube: `search.list` with `regionCode=VN`, `relevanceLanguage=vi`, `videoDuration=short`, recent publication timestamps. Search order alternates between newest and most viewed in successive 3-hour windows. `videos.list` verifies duration <=180 seconds but **does not prove a video is a YouTube Short**, because the API does not return a definitive Short-format flag for these search results. Follow official policies; the app uses metadata and statistics only.
+- Facebook Reels: import CSV containing data you obtained with permission or through a legitimate source. Get `reels_example.csv` from the dashboard. Use stable source `id`, and specify `observed_at` for repeat samples. Dates may be ISO-8601 with timezone; naive dates are interpreted as UTC+7.
+- TikTok: a link to manual title search is generated; record possible matches in review fields. Absence of search results is *not* proof no matching video exists.
+
+## Optional original creative with local AI
+
+Install Ollama (https://ollama.com/download/windows), run `ollama pull qwen3:4b`, start Ollama and press the generate-idea button. The model receives only title, category and creator; it does NOT watch the source clip. The prompt asks it to propose a new shoot/script, not to reupload.
+
+## Metrics and score
+
+A 0-100 experimental score uses:
+- 28% view velocity (observed difference across >=2 snapshots if >=0.5 hour apart; otherwise approximation since publish)
+- 16% acceleration (3 observations; otherwise neutral)
+- 15% baseline lift against >=3 other videos of the same creator collected when 12-168 hours old; otherwise neutral
+- 14% weighted engagement (likes + 3 x comments) / views; missing values neutral
+- 12% freshness (exponential decay over 72 hours)
+- 15% manually reviewed series/follower fit (1-5)
+
+Confidence is lower with less history; sort uses score x confidence. YouTube collector deletes old public-source records and snapshots at the 30-day mark when run. Apply YouTube API aggregation and data retention policies before using in production. These weights and thresholds are adjustable experiments, not TikTok's official algorithm. Facebook views and YouTube Shorts views are defined differently; rank within a platform before interpreting across-platform differences.
+
+## Rights and content rules
+
+- `rights_status`: unknown, requested, licensed, owned, denied, idea_only.
+- For owned or licensed media, add evidence (written grant, license terms, ownership records); verify music, people, and third-party rights too.
+- `idea_only` means independent filming or creation based on the idea, not copying the source footage.
+- Unknown or denied rights never authorize reuse. Modifying a copy is not the same as having reuse permission.
+- YouTube API policies prohibit downloading / storing audiovisual content without explicit approval; this project does not do that.
+
+## Tests
+
+`python -m unittest discover -s tests -v`
+
+## What this MVP does not implement
+
+- Full Meta public Reels crawling, platform-wide TikTok video search, reliable cross-platform fingerprint matching, automated source media acquisition, auto-posting, TikTok account analytics connectors, or guaranteed performance.
+- The TikTok Content Posting API requires approval and scope permissions; unaudited direct posts are private-only. Publishing should be added as a separate, permissioned workflow after human review.
+
+## Documentation
+
+YouTube API: https://developers.google.com/youtube/data
+YouTube quotas: https://developers.google.com/youtube/data/determine_quota_cost
+YouTube API policies: https://developers.google.com/youtube/terms/developer-policies/
+TikTok posting API: https://developers.tiktok.com/docs/en/content-posting-api-overview
+Facebook Page API: https://developers.facebook.com/docs/graph-api/reference/page
+Meta Content Library: https://developers.facebook.com/documentation/meta-content-library
+
+## NEW: Publish from your Android phone (Redmi Note 13 or compatible Android)
+
+Your requirement is respected: **TikTok publishing happens in the Android TikTok app, not in a Windows browser or via the TikTok server posting API**. The PC prepares and transfers approved original/licensed MP4 videos. The actual final posting action is performed manually on the phone. No TikTok UI auto-clicking, account automation or background publishing is included.
+
+### First-time setup (USB cable)
+
+1. Download official [Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools) for Windows. Extract into `viral_hunter_ai/platform-tools/` so that `viral_hunter_ai/platform-tools/adb.exe` exists. Alternatively add `adb` to PATH or set `ADB_PATH=C:\\full\\path\\to\\adb.exe` in `.env`.
+2. On Redmi Note 13: Settings -> About phone -> Detailed info and specs -> tap OS/MIUI version multiple times until Developer options are enabled. Go to Settings -> Additional settings -> Developer options -> enable **USB debugging**. Exact labels may differ with HyperOS/MIUI version.
+3. Connect the phone using a USB **data** cable. Unlock the phone and approve the **Allow USB debugging?** prompt for your trusted PC. Do not enable bootloader unlocking, rooting or security-disable options.
+4. Double-click `check_android.bat`. It should show your phone's actual model and serial. If you see `unauthorized`, look at the phone screen and authorize. If empty, try a known data-capable cable or a different USB port.
+5. Start the dashboard (`run_dashboard.bat`) and open the **Android TikTok handoff** tab. Upload an **original/authorized MP4**, enter your caption and verify rights, then click **Chuyển video sang điện thoại Android**.
+6. TikTok on the Android phone -> press `+` -> Upload -> choose the video from the phone media library (`Internal storage/Movies/ViralHunter` if browsing via Files) -> review details -> **you press Post manually**. The caption is also stored beside the video as a UTF-8 `_caption.txt` for reference. Some Android devices may need time to index a newly transferred video.
+7. After a successful transfer, the PC records `local_data/android_handoffs.jsonl` with state `transferred_to_phone_NOT_published`. This is NOT an attestation that TikTok has received/published anything. Update publishing status yourself after confirming the post and save its TikTok link.
+
+### Command-line alternative
+
+```powershell
+python android_publisher.py status
+python android_publisher.py stage "C:\\Videos\\my_original.mp4" --rights owned --caption "Video mới của tôi #giaitri"
+python android_publisher.py open-tiktok
+```
+
+Only local MP4 files with `owned` or `licensed` rights are allowed through the handoff. A licensed video requires a license/authorization reference. The software never downloads or alters source media from YouTube or Facebook. Neither USB transfer nor running TikTok on the phone guarantees that the video will be recommended or counted as organic content.
+
+**Notes:** USB debugging is a powerful development feature. Only authorize a trusted computer and turn it off when no longer needed. TikTok and Android may change UI and media-indexing behavior; this handoff intentionally avoids fragile UI automation and policy evasion.
+
+## Android TikTok handoff (USB / ADB)
+
+Use **your own Android phone** to finish posting. This feature was designed for a Redmi Note 13 class device but uses the phone model reported by ADB; it has not been tested on the user's physical handset.
+
+1. Install Android SDK Platform Tools from https://developer.android.com/tools/releases/platform-tools.
+2. Enable Developer Options and USB debugging in Android settings, connect a data-capable USB cable, unlock your phone, and authorize the PC.
+3. Add `ADB_PATH` in your local `.env` if `adb.exe` is not on Windows PATH.
+4. Run `check_android.bat`, then go to the **Android TikTok handoff** tab in the dashboard.
+5. Select only an MP4 you own or have a valid license to use. Confirm the rights checkbox, transfer the file, and review it in TikTok on the phone. Tap **Post** yourself after checking all details.
+
+This workflow transfers files to `/sdcard/Movies/ViralHunter/`, creates a separate caption `.txt` file, and optionally opens TikTok. It **does not** press Post, upload automatically, authenticate to TikTok, or guarantee appearance in the gallery. Grant USB debugging only to a trusted computer and disable it when not required.
+
+## Security / public repository hygiene
+
+- Never commit `.env`, API keys, passwords, authentication tokens, personal videos, SQLite databases, scan logs, or local Android handoff history.
+- `.env.example` includes placeholders, not credentials. Copy it to `.env` on your PC and insert your own key locally.
+- Before committing future changes, review `git status`, `git diff --cached`, and the files to be pushed. The `.gitignore` is preventive, not a guarantee for already tracked files.
+- All YouTube data access is performed at runtime using your own API key. This repository does not contain an API key or credentials for any linked accounts.

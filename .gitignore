@@ -1,0 +1,42 @@
+# Local secrets and private settings
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+id_rsa*
+.streamlit/secrets.toml
+
+# Python, environments and build outputs
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# Personal run data, scans and media
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.log
+local_data/
+media/
+exports/
+*.mp4
+*.mov
+*.mkv
+*.zip
+
+# Local IDE/system state
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

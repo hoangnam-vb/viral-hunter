@@ -214,7 +214,7 @@ Thêm một dòng thực tế sau mỗi phiên/PR vào bảng bên dưới. Khô
 | Ngày thực tế | Giai đoạn | Trạng thái | PR/commit | Kiểm thử / bằng chứng | Việc còn lại hoặc chặn |
 |---|---|---|---|---|---|
 | 24/12/2026 | Lập kế hoạch phát triển | TÀI LIỆU ĐƯỢC LẬP | Sẽ ghi commit tài liệu khi gộp | Đối chiếu main + PROJECT_HANDOFF.md | Chưa triển khai S0/S1 trong phiên lập kế hoạch này |
-| 24/12/2026 | Cài đặt API và chia tab (ngoài S1) | ĐANG LÀM | Nhánh `feat/settings-tabs` | 38 tests đạt tại môi trường Linux Python 3.12, gồm 4 Streamlit AppTest; compileall và diff check đạt. Chờ CI GitHub trước khi gộp. | Chưa kiểm thử Windows/Android thật; S1 chưa bắt đầu |
+| 24/12/2026 | Cài đặt API và chia tab (ngoài S1) | ĐÃ GỘP CHỜ NGHIỆM THU | [PR #5](https://github.com/hoangnam-vb/viral-hunter/pull/5), commit `720b81cd67ca4dc203511bb17c48730a18df67f0` | 38 tests đạt, gồm 4 Streamlit AppTest; compileall/diff check đạt; [CI Python 3.11/3.13 và PowerShell syntax đạt](https://github.com/hoangnam-vb/viral-hunter/actions/runs/51563123394). | Chưa kiểm thử bằng key/Ollama/Windows/Android thật của người dùng; S1 chưa bắt đầu |
 
 Sau khi bắt đầu một giai đoạn, cập nhật cả cột **Trạng thái** ở bảng LỊCH TỔNG THỂ. Sau khi merge, ghi PR + commit thực tế. Nếu S1 hoàn thành muộn, cập nhật mốc các giai đoạn phụ thuộc một cách minh bạch.
 
@@ -246,4 +246,4 @@ Bạn là kỹ sư tiếp quản Viral Hunter AI. Repository: https://github.com
 - `Cài đặt` gồm YouTube API, AI Ollama, Android / ADB, Facebook & TikTok. YouTube có lưu/thay/xóa key và kiểm tra kết nối; Ollama có URL/model và kiểm tra model; ADB có đường dẫn tùy chọn. Facebook/TikTok hiện dùng CSV/thao tác thủ công, không thêm token cho API chưa tích hợp.
 - `app_settings.py` lưu vào `.env` cục bộ, bảo toàn `DB_PATH`/trường khác và áp dụng cấu hình đang chạy. Key không điền sẵn vào UI, thông báo kết nối không lộ key; `.env` bị bỏ qua bởi Git nhưng không mã hóa. `settings_page.py` giữ hướng dẫn và liên kết chính thức.
 - Sáu màn hình của dashboard được chia tab theo công việc; không thêm dependency, schema hay dịch vụ mới. Các luồng Content Queue và chuyển Android vẫn giữ ý nghĩa `transferred` khác `posted`.
-- Bằng chứng test/PR/CI được cập nhật ở bảng nhật ký sau khi chạy; chưa xác nhận cài đặt thực tế Windows, API key của người dùng, Ollama của người dùng hoặc điện thoại Android thật. **S1 Growth Tracker V1 vẫn CHƯA BẮT ĐẦU**.
+- PR #5 đã gộp vào main sau khi CI của SHA cuối đạt; bằng chứng kiểm thử và commit nằm trong bảng nhật ký. Chưa xác nhận cài đặt thực tế Windows, API key của người dùng, Ollama của người dùng hoặc điện thoại Android thật. **S1 Growth Tracker V1 vẫn CHƯA BẮT ĐẦU**.

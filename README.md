@@ -1,5 +1,9 @@
 # Viral Hunter AI - Local Windows MVP
 
+## Development schedule and handoff
+
+The authoritative step-by-step delivery plan is [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md). AI assistants (ChatGPT/Claude) must read it together with [PROJECT_HANDOFF.md](PROJECT_HANDOFF.md) before modifying code. Dates are estimates, not automated tasks. Next planned phase: S1 Growth Tracker V1. Follow the non-negotiable **no unnecessary code** rule.
+
 A transparent trend research tool for YouTube Shorts candidates and manually supplied Facebook Reels metrics. It ranks velocity, acceleration, channel-relative lift, engagement, freshness and editorial follower potential. It does NOT download or repost source footage or scrape Facebook/TikTok.
 
 ## Requirements

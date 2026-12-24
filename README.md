@@ -6,21 +6,24 @@ The authoritative step-by-step delivery plan is [DEVELOPMENT_ROADMAP.md](DEVELOP
 
 A transparent trend research tool for YouTube Shorts candidates and manually supplied Facebook Reels metrics. It ranks velocity, acceleration, channel-relative lift, engagement, freshness and editorial follower potential. It does NOT download or repost source footage or scrape Facebook/TikTok.
 
-## Requirements
+## One-click start on Windows (no manual Python or ADB setup)
 
-- Windows 10/11
-- Python 3.11-3.13, available via `py -3`
-- Your own YouTube Data API v3 key (enable it in a Google Cloud project)
-- Optional: Ollama, `ollama pull qwen3:4b`
+**First run:** Download the repository ZIP from GitHub, extract it into your own folder (for example `Documents\\ViralHunter`), then **double-click `START_VIRAL_HUNTER.bat`**. Keep the console open while the application is running.
 
-## Install
+The launcher runs `bootstrap_windows.ps1`, which:
 
-1. Extract the ZIP into a folder you control (avoid `Program Files`).
-2. Double-click `setup_windows.bat`.
-3. Open `.env` and set `YOUTUBE_API_KEY` to your real API key. Keep it secret. Restrict key usage to the YouTube Data API.
-4. Double-click `run_scan.bat` to collect candidates and save a first snapshot. Check `scan.log` for errors.
-5. Double-click `run_dashboard.bat` and open `http://127.0.0.1:8501`.
-6. Run the collector again after at least one hour to build a *measured* velocity; a single snapshot only provides an estimated views/hour since publishing.
+1. Reuses an existing `.venv` when present; otherwise downloads an official **Python 3.13.17** Windows installer, verifies its SHA-256 and Authenticode signature, then installs Python **for this application without admin permissions**.
+2. Creates `.venv` and installs `requirements.txt` only when the requirements fingerprint has changed.
+3. Downloads **Android SDK Platform Tools** (ADB) from Google's official HTTPS URL if not already installed.
+4. Creates local `.env` from `.env.example` without overwriting any existing API key, initializes SQLite and opens the local Streamlit dashboard. Subsequent launches skip completed installation steps.
+
+**You still need to:** provide a YouTube Data API key for live YouTube scanning. In the dashboard sidebar, open **Cài đặt YouTube API** and paste your own key; it is saved to the local ignored `.env`. The app opens and manages content without the key, but it cannot collect YouTube data until one is provided. To collect immediately, run `run_scan.bat` after saving the key; scheduled scans remain an optional separate setup.
+
+**On Android:** the installer provides ADB, but you must unlock and authorize USB debugging on your own phone; the actual TikTok Post action remains manual. No auto-posting, rooting or privilege escalation.
+
+**Optional AI:** Ollama and its multi-GB models are **not** silently downloaded as part of startup. The app's existing local AI idea feature still requires Ollama to be installed separately if you want to use it. This keeps one-click startup lightweight and predictable.
+
+**Troubleshooting:** requires Windows 10/11 (64-bit x64/ARM64), internet on first launch and permission to write to the extracted folder. If a network request or certificate/hash check fails, setup stops with a message; rerun the same launcher after fixing the problem. Do not run it from inside an unextracted ZIP. Use `run_dashboard.bat` or `setup_windows.bat` only for compatibility; both now call the same one-click entry point.
 
 ## Automation on Windows
 

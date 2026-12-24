@@ -645,3 +645,16 @@ Tính năng Content Queue được chủ dự án yêu cầu triển khai theo h
 - **Ưu tiên tiếp theo tại thời điểm cập nhật:** S1 Growth Tracker V1 (liên kết Content Queue với số liệu TikTok theo từng lần đo); kế hoạch chưa có nghĩa giai đoạn này đã bắt đầu.
 - **Không tự động triển khai theo ngày:** lịch là ước tính, chỉ bắt đầu khi chủ dự án giao việc; kiểm tra tiến độ ghi trong ROADMAP trước khi code.
 - **Cuối mỗi giai đoạn:** cập nhật trạng thái/ngày thực tế, PR, SHA, kết quả CI, thử nghiệm Windows/Android (nếu có), việc chưa xong. Giữ đúng quy tắc KHÔNG CODE THỪA.
+
+
+## 25. Một nút khởi động và tự cài đặt (24/12/2026)
+
+**Điểm vào chính trên Windows:** `START_VIRAL_HUNTER.bat`. Người dùng tải ZIP GitHub, giải nén, nhấp đúp **một tệp này**; không phải tự cài Python, pip hay Android Platform Tools. Các launcher cũ `setup_windows.bat`, `run_dashboard.bat` vẫn hoạt động nhưng chuyển tiếp về cùng điểm vào. Không thêm backend, GUI installer, tài khoản quản trị hay gói phụ thuộc mới.
+
+**Triển khai:** `bootstrap_windows.ps1` sử dụng Python đã có trong `.venv` hoặc tự tải Python 3.13.17 từ python.org (bản x64/ARM64 được cố định SHA-256 và kiểm tra chữ ký số), cài vào thư mục `.runtime/python`; tạo `.venv`, cài `requirements.txt` nếu có thay đổi; tải ADB từ Google vào `platform-tools/` nếu thiếu; tạo `.env` khi chưa tồn tại, khởi tạo SQLite và chạy Streamlit trên `127.0.0.1`. Dữ liệu riêng, khoá API và các thư mục cài local đều được gitignore. Nếu lỗi tải mạng hay hash/chữ ký, dừng an toàn và cho phép người dùng chạy lại; không im lặng bỏ qua.
+
+**Thiết lập API key:** dashboard sidebar có mục **Cài đặt YouTube API** với input dạng password. Khoá do người dùng tự nhập, lưu cục bộ vào `.env` bằng `python-dotenv`; không đẩy GitHub, không hardcode. Thiếu key vẫn mở ứng dụng nhưng chưa quét được YouTube. Tác vụ quét tự động theo giờ vẫn cần cấu hình Task Scheduler (chưa tự lập lịch).
+
+**Không tự cài Ollama:** local AI model là tùy chọn và lớn, nên không tải không hỏi. Quy trình nhấn Đăng TikTok vẫn bằng điện thoại Android; USB debugging phải do người dùng tự cấp quyền. **Không được hứa cài đặt hoàn toàn offline, không tương tác, hay đã thử máy Windows/Android thực nếu chưa test thực.**
+
+**Kiểm thử mới:** `tests/test_one_click.py` xác minh nguồn download, SHA-256, kiểm tra an toàn và bảo toàn launcher cũ; GitHub Actions Windows kiểm tra cú pháp PowerShell mà không thực sự tải hoặc cài Python/ADB. Đây là nâng cấp trải nghiệm cài đặt độc lập với lộ trình S1 Growth Tracker V1, không được đánh dấu S1 hoàn thành.

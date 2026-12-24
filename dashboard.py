@@ -7,12 +7,14 @@ from __future__ import annotations
 
 import csv
 import io
+import os
 import tempfile
 from pathlib import Path
 from urllib.parse import quote
 
 import pandas as pd
 import streamlit as st
+from dotenv import set_key
 
 from ai_ideas import suggest_original_idea
 from android_publisher import (AndroidDeviceError, connected_device,
@@ -446,6 +448,20 @@ with st.sidebar:
     st.divider()
     st.caption('**Quy trình:** Radar → Content Queue → Chuyển Android → Xác nhận đăng.')
     st.caption('Ứng dụng chạy trên máy của bạn; không tự đăng TikTok.')
+    with st.expander('⚙️ Cài đặt YouTube API', expanded=False):
+        st.caption('Khóa API được lưu trong .env trên máy này, không đưa lên GitHub.')
+        if os.environ.get('YOUTUBE_API_KEY', '').startswith('AIza'):
+            st.success('Đã có khóa API.')
+        api_key = st.text_input('YouTube API key', type='password',
+                                placeholder='AIza...', key='local_youtube_api_key')
+        if st.button('Lưu khóa API', key='save_local_youtube_api_key'):
+            api_key = api_key.strip()
+            if not api_key.startswith('AIza') or len(api_key) < 30 or any(c.isspace() for c in api_key):
+                st.error('Khóa API không đúng định dạng. Hãy sao chép khóa từ Google Cloud.')
+            else:
+                set_key(str(Path(__file__).resolve().parent / '.env'), 'YOUTUBE_API_KEY', api_key)
+                os.environ['YOUTUBE_API_KEY'] = api_key
+                st.success('Đã lưu cục bộ. Có thể chạy run_scan.bat để quét YouTube.')
 
 connection = connect()
 try:

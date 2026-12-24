@@ -739,3 +739,12 @@ khi thiếu Python, ghi MissingPython và trả 37. Chưa kiểm thử trên Win
 API thật, Ollama thật, thao tác clipboard hoặc hiển thị trực quan trên các kích thước màn hình.
 
 Kiểm tra Actions tại commit mới nhất và xác minh các giới hạn trên trước nghiệm thu. Không merge khi chưa có phép.
+
+### Trung tâm lỗi · 24/12/2026 · PR #9
+
+Mục riêng trên sidebar dùng lại diagnostics_page.py và diagnostics.py. Đọc lần lượt các log
+còn giữ, phân trang 50 sự kiện theo thời điểm và ID. Số lần xuất hiện tính theo bộ lọc,
+phân biệt reason, endpoint và vị trí lỗi. Không giới hạn ở 500 sự kiện của tab nhật ký.
+dashboard.py, app_settings.py và youtube_collector.py bổ sung ngữ cảnh HTTP đã chọn lọc.
+Không phát lại yêu cầu nghiệp vụ. tests/test_diagnostics.py bổ sung ba test cho phân trang,
+giao diện và timeout của collector. Tổng cộng 53 test cục bộ. Chưa xác minh API thật.

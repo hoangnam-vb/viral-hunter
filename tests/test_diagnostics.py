@@ -185,3 +185,56 @@ class DiagnosticsTest(unittest.TestCase):
             self.assertEqual(get.call_count, 2)
             self.assertEqual(len(list(d.history())), len(d.checks()) + 2)
             self.assertFalse((self.root / 'missing.db').exists())
+
+    def test_older_incidents_and_pagination(self):
+        from diagnostics_page import incident_page
+
+        d.event('YouTube', 'HTTP_403', provider='quotaExceeded')
+        for _ in range(501):
+            d.event('SQLite', level='INFO', message='OK')
+        d.event('YouTube', 'HTTP_403', provider='forbidden')
+        d.event('Radar', 'ValueError')
+        args = ('Chỉ API', 'Tất cả', '', ())
+        rows, more, counts, groups, _ = incident_page(*args, size=1)
+        self.assertTrue(more)
+        self.assertEqual((counts['total'], counts['found'], len(groups)), (3, 2, 2))
+        next_rows, more, *_ = incident_page(*args, before=(rows[0]['time'], rows[0]['id']), size=1)
+        self.assertFalse(more)
+        self.assertEqual({rows[0]['provider'], next_rows[0]['provider']}, {'quotaExceeded', 'forbidden'})
+        self.assertEqual(
+            incident_page('YouTube', 'ERROR', 'quota', ())[0][0]['provider'], 'quotaExceeded'
+        )
+
+    @patch('requests.get')
+    def test_error_center(self, get):
+        app = AppTest.from_file(str(d.ROOT / 'dashboard.py'), default_timeout=12)
+        app.session_state['navigation'] = '🚨 Trung tâm lỗi'
+        app.run()
+        self.assertFalse(list(app.exception))
+        get.assert_not_called()
+        get.return_value.status_code = 403
+        get.return_value.json.return_value = {
+            'error': {'errors': [{'reason': 'quotaExceeded'}], 'message': KEY}
+        }
+        app.button(key='probe_YouTube').click().run()
+        app.selectbox[0].select('Chỉ API').run()
+        self.assertFalse(list(app.exception))
+        get.assert_called_once()
+        detail = json.loads(app.code[-1].value)
+        self.assertEqual(
+            (detail['http'], detail['provider'], detail['method']), (403, 'quotaExceeded', 'GET')
+        )
+        self.assertNotIn(KEY, app.code[-1].value)
+
+    def test_collector_context(self):
+        import youtube_collector
+
+        session = Mock()
+        session.get.side_effect = requests.Timeout(KEY)
+        with self.assertRaises(RuntimeError):
+            youtube_collector.get(session, youtube_collector.API + '/search', {'key': KEY})
+        row = next(d.history())
+        self.assertEqual(
+            (row['code'], row['endpoint'], row['timeout']), ('TIMEOUT', '/youtube/v3/search', 25)
+        )
+        self.assertNotIn(KEY, str(row))

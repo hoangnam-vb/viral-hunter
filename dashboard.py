@@ -9,6 +9,7 @@ import diagnostics as diag
 import csv
 import io
 import tempfile
+import time
 from pathlib import Path
 from urllib.parse import quote
 
@@ -252,10 +253,12 @@ def radar_page(db) -> None:
             if st.button('✨ Đề xuất ý tưởng TikTok gốc', key=f"ai_{selected['id']}",
                          use_container_width=True):
                 with st.spinner('AI đang viết ý tưởng từ tiêu đề/chủ đề...'):
+                    started = time.monotonic()
                     try:
                         st.session_state['idea_result'] = (selected['id'], suggest_original_idea(selected))
                     except Exception as exc:
-                        diag.capture('Ollama')
+                        diag.capture('Ollama', endpoint='/api/generate', method='POST', timeout=180,
+                                     ms=round((time.monotonic()-started)*1000))
                         st.error('Không kết nối được Ollama. Mở Chẩn đoán hệ thống để kiểm tra.')
             if 'idea_result' in st.session_state and st.session_state['idea_result'][0] == selected['id']:
                 st.markdown(st.session_state['idea_result'][1])
@@ -563,7 +566,7 @@ with st.sidebar:
     page = st.radio('Điều hướng',
                     ['📈 Radar xu hướng', '📥 Nhập Facebook Reels',
                      '🎬 Content Queue', '🎯 Phân tích TikTok', '📱 Đăng qua Android',
-                     '⚙️ Cài đặt', '🩺 Chẩn đoán hệ thống'], key='navigation', label_visibility='collapsed')
+                     '⚙️ Cài đặt', '🩺 Chẩn đoán hệ thống', '🚨 Trung tâm lỗi'], key='navigation', label_visibility='collapsed')
     st.divider()
     st.caption('**Quy trình:** Radar → Content Queue → Chuyển Android → Xác nhận đăng.')
     st.caption('Ứng dụng chạy trên máy của bạn; không tự đăng TikTok.')
@@ -580,6 +583,9 @@ with diag.monitor(page):
     if page == '🩺 Chẩn đoán hệ thống':
         from diagnostics_page import render
         render()
+    elif page == '🚨 Trung tâm lỗi':
+        from diagnostics_page import render_errors
+        render_errors()
     elif page == '⚙️ Cài đặt':
         render_settings_page()
     elif page == '🎯 Phân tích TikTok':

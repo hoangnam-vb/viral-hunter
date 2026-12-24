@@ -154,6 +154,7 @@ def _check(service, details, check, *args):
     start = time.monotonic()
     ok, message = check(info, *args)
     if 'http' in info or 'exc' in info:
+        info.update(method='GET',timeout=10)
         info['ms'] = round((time.monotonic() - start)*1000)
     if 'exc' in info:
         exc = info['exc']

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import diagnostics as diag
 import argparse
+import time
 import re
 import sys
 from datetime import datetime, timedelta, timezone
@@ -20,19 +21,24 @@ QUERIES = [
 
 
 def get(session, url, params):
+    endpoint = next((path for path in ('/search','/videos','/videos:batchGetStats')
+                     if url == API + path), '')
+    info = dict(endpoint='/youtube/v3' + endpoint, method='GET', timeout=25)
+    start = time.monotonic()
     try:
         resp = session.get(url, params=params, timeout=25, allow_redirects=False)
-    except requests.RequestException:
-        diag.capture('YouTube')
+    except requests.RequestException as exc:
+        diag.event('YouTube', exc=exc, ms=round((time.monotonic()-start)*1000), **info)
         raise RuntimeError('Không kết nối được YouTube. Kiểm tra mạng rồi thử lại.') from None
+    info.update(ms=round((time.monotonic()-start)*1000), **diag.response_info(resp))
     if resp.status_code != 200:
         message = youtube_error_message(resp)
-        diag.event('YouTube', message=message, **diag.response_info(resp))
+        diag.event('YouTube', message=message, **info)
         raise RuntimeError(message)
     try:
         return resp.json()
     except ValueError as exc:
-        diag.event('YouTube', 'INVALID_JSON', exc=exc)
+        diag.event('YouTube', 'INVALID_JSON', exc=exc, **info)
         raise RuntimeError('YouTube trả dữ liệu không hợp lệ. Vui lòng thử lại.') from None
 
 

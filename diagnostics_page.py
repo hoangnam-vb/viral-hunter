@@ -13,7 +13,7 @@ import diagnostics as d
 GOOD, WARN, BAD = '🟢 Bình thường', '🟡 Cảnh báo', '🔴 Lỗi'
 EMPTY = '⚪ Chưa cấu hình'
 LABELS = {'INFO': GOOD, 'WARNING': WARN, 'ERROR': BAD, 'CRITICAL': BAD}
-FIELDS = 'id session operation time level module file function line exception code message trace http provider endpoint request_id body ms retry status steps exit_code local_time'.split()
+FIELDS = 'id session operation time level module file function line exception code message trace http provider method endpoint timeout errno sqlite request_id body ms retry status steps exit_code local_time'.split()
 
 
 def select(rows, filters, keyword, start, end):
@@ -263,3 +263,182 @@ def render():
                 col.download_button(name, content, file_name=name)
             st.caption('Sao chép toàn bộ báo cáo AI bằng biểu tượng ở góc khối mã.')
             st.code(files['AI.txt'], language=None)
+
+
+def incident_key(row):
+    return tuple(row.get(k) for k in ('module', 'code', 'provider', 'endpoint', 'file', 'line'))
+
+
+def incident_page(scope, severity, keyword, dates, before=None, size=50):
+    """Scan retained logs, keeping only one page of full traces."""
+    from collections import Counter
+
+    counts = Counter()
+    groups = {}
+    checks = {}
+
+    def order(row):
+        return row['time'], row['id']
+
+    def matches():
+        for row in d.history():
+            name, t, level = row['module'], row['time'], row['level']
+            if row.get('check') and t > checks.get(name, {}).get('time', ''):
+                checks[name] = row
+            if level not in ('WARNING', 'ERROR', 'CRITICAL') and row['code'] != 'API_NOT_CONFIGURED':
+                continue
+            if dates and not str(dates[0]) <= t[:10] <= str(dates[-1]):
+                continue
+            api = name in d.API
+            counts[level] += 1
+            counts['api'] += int(api)
+            counts['total'] += 1
+            if scope == 'Chỉ API' and not api or scope not in ('Tất cả', 'Chỉ API') and name != scope:
+                continue
+            if severity != 'Tất cả' and level != severity:
+                continue
+            if keyword.casefold() not in ' '.join(map(str, row.values())).casefold():
+                continue
+            counts['found'] += 1
+            group = groups.setdefault(incident_key(row), dict(count=0, first=t, last=t))
+            group.update(
+                count=group['count'] + 1, first=min(group['first'], t), last=max(group['last'], t)
+            )
+            if not before or order(row) < before:
+                yield row
+
+    page = nlargest(size + 1, matches(), key=order)
+    for row in page[:size]:
+        latest = checks.get(row['module'], {})
+        if row.get('check') and latest.get('code') == 'OK' and latest['time'] > row['time']:
+            row['status'] = 'Kiểm tra lại thành công'
+    return page[:size], len(page) > size, counts, groups, checks
+
+
+def render_errors():
+    st.title('🚨 Trung tâm lỗi')
+    st.caption(
+        'Tìm trong nhật ký còn lưu, gồm cả các bản xoay vòng. Thời gian UTC. Lỗi BAT chỉ có giờ máy được liệt kê riêng khi không lọc ngày.'
+    )
+    a, b, c = st.columns([2, 2, 3])
+    scope = a.selectbox('Phạm vi', ['Tất cả', 'Chỉ API', *d.API])
+    severity = b.selectbox('Mức độ', ['Tất cả', 'CRITICAL', 'ERROR', 'WARNING', 'INFO'])
+    dates = c.date_input('Khoảng ngày', value=())
+    keyword = st.text_input(
+        'Tìm lỗi', placeholder='Module, mã HTTP, quotaExceeded, tên hàm, ID tác vụ…'
+    ).strip()
+    filters = (scope, severity, keyword, dates)
+    state = st.session_state
+    if st.button('Tải lại nhật ký') or state.get('incident_filters') != filters:
+        state.incident_filters = filters
+        state.incident_pages = [None]
+    pages = state.incident_pages
+    try:
+        rows, more, counts, groups, checks = incident_page(*filters, before=pages[-1])
+    except OSError:
+        st.error('Không đọc được nhật ký. Kiểm tra quyền đọc local_data/logs.')
+        return
+    st.caption('Thống kê theo khoảng ngày, trước khi lọc phạm vi và từ khóa.')
+    for col, label, key in zip(
+        st.columns(5),
+        ['Sự kiện', 'Nghiêm trọng', 'Lỗi', 'Cảnh báo', 'Liên quan API'],
+        ['total', 'CRITICAL', 'ERROR', 'WARNING', 'api'],
+    ):
+        col.metric(label, counts[key])
+    for col, name in zip(st.columns(2), d.API):
+        with col.container(border=True):
+            last = checks.get(name)
+            st.subheader(name)
+            st.caption('Lần kiểm tra gần nhất · ' + (last['time'] if last else 'Chưa kiểm tra'))
+            if last:
+                st.write(
+                    EMPTY if last['code'] == 'API_NOT_CONFIGURED' else LABELS.get(last['level'], d.NA)
+                )
+                st.text(last['message'])
+            if st.button('Kiểm tra ' + name, key='probe_' + name):
+                result = d.probe(name)
+                if 'storage' in result:
+                    st.error(result['storage'] + ' · ' + result['message'])
+                else:
+                    state.incident_pages = [None]
+                    st.rerun()
+    st.caption(
+        'Kiểm tra YouTube sử dụng hạn mức. Kết quả kiểm tra kết nối không xác nhận tác vụ trước đó đã thành công.'
+    )
+    prev, mid, nxt = st.columns([1, 3, 1])
+    if prev.button('← Trang trước', disabled=len(pages) == 1):
+        pages.pop()
+        st.rerun()
+    mid.write(f'Trang {len(pages)} · {counts["found"]} sự kiện phù hợp')
+    if nxt.button('Trang sau →', disabled=not more):
+        pages.append((rows[-1]['time'], rows[-1]['id']))
+        st.rerun()
+    if not rows:
+        st.info('Chưa có sự cố phù hợp trong nhật ký. Mở Chẩn đoán hệ thống để kiểm tra toàn bộ.')
+        return
+    st.dataframe(
+        [
+            {
+                'Thời điểm': r.get('local_time', r['time']),
+                'Mức': r['level'],
+                'Thành phần': r['module'],
+                'Mã': r['code'],
+                'HTTP': r.get('http'),
+                'Nhà cung cấp': r.get('provider'),
+                'Chi tiết': r['message'],
+            }
+            for r in rows
+        ],
+        hide_index=True,
+    )
+    chosen = st.selectbox(
+        'Xem chi tiết sự cố',
+        rows,
+        format_func=lambda r: (
+            f'{r["time"]} · {r["module"]} · {r["code"]} · {r.get("provider", "")} · {r["id"][:8]}'
+        ),
+    )
+    group = groups[incident_key(chosen)]
+    name = chosen['module']
+    with st.container(border=True):
+        st.subheader(f'{name} · {chosen["code"]}')
+        st.caption(chosen['level'] + ' · ' + chosen['status'])
+        st.text(chosen['message'])
+        hint = {
+            'YouTube': 'Kiểm tra key và hạn mức trong Google Cloud. Nếu kiểm tra kết nối đạt, thử lại đúng thao tác quét đã lỗi.',
+            'Ollama': 'Kiểm tra máy chủ và tên model trong Cài đặt. /api/tags chỉ xác minh danh sách model, chưa chạy tạo ý tưởng.',
+            'SQLite': 'Kiểm tra đường dẫn database, quyền thư mục và các tiến trình đang ghi. Không xóa tệp dữ liệu.',
+            'Android': 'Kiểm tra cáp dữ liệu, quyền USB Debugging và trạng thái thiết bị trong ADB.',
+            'Facebook CSV': 'Kiểm tra mã hóa UTF-8, cột bắt buộc, ngày giờ và URL của từng dòng nhập.',
+            'TikTok Analytics': 'Kiểm tra tên cột và các giá trị số không âm trong CSV.',
+            'Content Queue': 'Kiểm tra tiêu đề, trạng thái hiện tại, quyền sử dụng và đường dẫn TikTok khi xác nhận đăng.',
+            'Scoring': 'Kiểm tra thời gian quan sát và các chỉ số của video nguồn.',
+        }.get(name)
+        if hint:
+            st.info(hint)
+        st.caption(
+            f'Trong kết quả lọc · {group["count"]} lần · Đầu tiên {group["first"]} · Gần nhất {group["last"]}'
+        )
+        if name in d.API:
+            st.write('**Chi tiết kết nối**')
+            st.table(
+                [
+                    {
+                        'Phương thức': chosen.get('method', d.NA),
+                        'Endpoint': chosen.get('endpoint', d.NA),
+                        'HTTP': str(chosen.get('http', d.NA)),
+                        'Mã nhà cung cấp': chosen.get('provider', d.NA),
+                        'Thời gian (ms)': str(chosen.get('ms', d.NA)),
+                        'Timeout (s)': str(chosen.get('timeout', d.NA)),
+                    }
+                ]
+            )
+        if chosen.get('trace'):
+            st.write('**Vị trí phát sinh và chuỗi lời gọi**')
+            st.code(chosen['trace'], language=None)
+        data = {k: chosen.get(k, d.NA) for k in FIELDS}
+        data.update(group, guidance=hint or chosen['message'])
+        raw = json.dumps(data, ensure_ascii=False, indent=2)
+        st.caption('Dùng biểu tượng sao chép trên khối JSON để gửi chi tiết đã lọc cho người hỗ trợ.')
+        st.code(raw, language='json')
+        st.download_button('Tải chi tiết lỗi', raw, file_name='incident.json', mime='application/json')

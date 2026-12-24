@@ -146,6 +146,10 @@ def event(module, code='', message='', level='ERROR', exc=None, **fields):
                 trace='\n'.join(f'{Path(f.filename).name}:{f.lineno} {f.name}' for f in frames),
             )
     code = code or 'OK'
+    if exc is not None and isinstance(getattr(exc,'errno',None),int):
+        fields['errno']=exc.errno
+    if isinstance(exc,sqlite3.Error):
+        fields['sqlite']=getattr(exc,'sqlite_errorname',NA)
     if fields.get('check'):
         fields['steps'] = 'Chẩn đoán hệ thống → Kiểm tra toàn bộ hệ thống → ' + module
     if fields.get('http') in HTTP:
@@ -194,7 +198,7 @@ def event(module, code='', message='', level='ERROR', exc=None, **fields):
     return row
 
 
-def capture(module, level='ERROR'):
+def capture(module, level='ERROR', **fields):
     exc = sys.exc_info()[1]
     if isinstance(exc, sqlite3.Error):
         module = 'SQLite'
@@ -203,7 +207,7 @@ def capture(module, level='ERROR'):
         module = 'Scoring'
     response = getattr(exc, 'response', None)
     info = response_info(response) if isinstance(getattr(response, 'status_code', None), int) else {}
-    return event(module, level=level, exc=exc, **info)
+    return event(module, level=level, exc=exc, **info, **fields)
 
 
 def history():

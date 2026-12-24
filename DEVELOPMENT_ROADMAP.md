@@ -264,3 +264,6 @@ báo cáo hỗ trợ đã có trong nhánh cục bộ. Không thay đổi schema
 50/50 test đạt trên Linux Python 3.12, gồm 38 test gốc. [PR #9](https://github.com/hoangnam-vb/viral-hunter/pull/9) đã mở. CI đạt trên 90fcde4. Tiếp theo cần chạy Windows và thiết bị Android
 thật, kiểm tra hiển thị desktop/mobile và chỉ merge khi được phép. Xem README.md để sử dụng và
 mục cuối PROJECT_HANDOFF.md để đối chiếu tệp, kiến trúc và các giới hạn.
+
+Bổ sung ngày 24/12/2026 trong PR #9. Trung tâm lỗi tìm trên các bản log còn lưu,
+lọc riêng sự cố API và tải chi tiết JSON. Đã kiểm thử cục bộ 53/53, cần xác minh trên máy thật.

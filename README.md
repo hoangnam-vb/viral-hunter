@@ -188,3 +188,11 @@ sao chép nội dung. Đọc lại báo cáo trước khi chia sẻ. Ứng dụn
 Log tại `local_data/logs/` gồm system.log, startup.log và launcher.log dự phòng, mỗi loại khoảng
 5 MiB/tệp và tối đa ba bản xoay vòng. Nếu không thể ghi, có thể chỉ thấy lỗi trên cửa sổ launcher.
 Xem mục System Diagnostics V1 cuối PROJECT_HANDOFF.md để biết thay đổi, kiểm thử và giới hạn.
+
+### 🚨 Trung tâm lỗi
+
+Trong thanh bên, mở **Trung tâm lỗi** để tìm lỗi và cảnh báo trên toàn bộ nhật ký còn lưu,
+50 sự kiện mỗi trang. Chọn **Chỉ API**, YouTube hoặc Ollama, lọc theo ngày, mức độ và từ khóa.
+Chọn **Xem chi tiết sự cố** để đọc hướng dẫn, xem chuỗi lời gọi và tải JSON đã lọc.
+Nút kiểm tra YouTube dùng hạn mức. Kiểm tra kết nối thành công chưa xác nhận thao tác quét
+hoặc tạo ý tưởng thành công. Dùng **Tải lại nhật ký** để cập nhật danh sách.

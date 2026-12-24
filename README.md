@@ -17,13 +17,36 @@ The launcher runs `bootstrap_windows.ps1`, which:
 3. Downloads **Android SDK Platform Tools** (ADB) from Google's official HTTPS URL if not already installed.
 4. Creates local `.env` from `.env.example` without overwriting any existing API key, initializes SQLite and opens the local Streamlit dashboard. Subsequent launches skip completed installation steps.
 
-**You still need to:** provide a YouTube Data API key for live YouTube scanning. In the dashboard sidebar, open **Cài đặt YouTube API** and paste your own key; it is saved to the local ignored `.env`. The app opens and manages content without the key, but it cannot collect YouTube data until one is provided. To collect immediately, run `run_scan.bat` after saving the key; scheduled scans remain an optional separate setup.
+**You still need to:** provide a YouTube Data API key for live YouTube scanning. Open **Cài đặt → YouTube API** in the dashboard, paste your own key, press **Lưu key YouTube**, then **Kiểm tra YouTube**. The app opens and manages content without the key, but it cannot collect YouTube data until one is provided. To collect immediately, run `run_scan.bat` after saving the key; scheduled scans remain an optional separate setup.
 
 **On Android:** the installer provides ADB, but you must unlock and authorize USB debugging on your own phone; the actual TikTok Post action remains manual. No auto-posting, rooting or privilege escalation.
 
 **Optional AI:** Ollama and its multi-GB models are **not** silently downloaded as part of startup. The app's existing local AI idea feature still requires Ollama to be installed separately if you want to use it. This keeps one-click startup lightweight and predictable.
 
 **Troubleshooting:** requires Windows 10/11 (64-bit x64/ARM64), internet on first launch and permission to write to the extracted folder. If a network request or certificate/hash check fails, setup stops with a message; rerun the same launcher after fixing the problem. Do not run it from inside an unextracted ZIP. Use `run_dashboard.bat` or `setup_windows.bat` only for compatibility; both now call the same one-click entry point.
+
+## Configure connections inside the app
+
+All credentials and connection settings used by this version are configured in **Cài đặt**; no manual `.env` editing is needed. The page has four tabs:
+
+| Tab | What to configure |
+|---|---|
+| **YouTube API** | Save or replace your key, remove the local saved key, and explicitly test the saved key. Detailed instructions and Google Cloud links are next to the input. |
+| **AI Ollama** | Save the server URL and model, then check whether the server responds and the model is installed. Local Ollama does not need an API key. |
+| **Android / ADB** | Optionally set the full path to `adb.exe`; leave it empty to use automatic discovery. |
+| **Facebook & TikTok** | Explains the current CSV/manual workflows. This version does not connect to Meta/TikTok account APIs or cloud AI providers, so there are no token fields for those services. |
+
+### Get a YouTube key
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/), sign in, and create or select a project.
+2. Open **APIs & Services → Library**, find **YouTube Data API v3**, and press **Enable**.
+3. Open [Credentials](https://console.cloud.google.com/apis/credentials) → **Create credentials → API key**.
+4. Edit the key: under **API restrictions**, select **Restrict key → YouTube Data API v3**, then save.
+5. In the app, open **Cài đặt → YouTube API**, paste the key into the password field, press **Lưu key YouTube**, then **Kiểm tra YouTube**. Saving and verifying connectivity are separate operations.
+
+The app requests public metadata, so it needs an API key, not a Google password or OAuth client secret. For this Python desktop client, website HTTP-referrer restrictions do not match the request flow; a fixed public IP can be restricted where available. See the official [YouTube authorization guide](https://developers.google.com/youtube/data/guides/authentication) and [Google key restrictions](https://docs.cloud.google.com/api-keys/docs/add-restrictions-api-keys). The in-app guide also explains disabled APIs, invalid keys, quota and connection errors.
+
+**Local storage:** settings are saved to the app folder's ignored `.env` file and applied to the running app. Existing `DB_PATH` and unrelated fields are preserved. This file is **not encrypted**; keep it private. The stored key is not prefilled into the UI. Leaving the input empty keeps the existing key; **Xóa key đã lưu** removes it locally and does not revoke it in Google Cloud. Connection checks run only when requested, and errors do not display the key or raw request URL.
 
 ## Automation on Windows
 
@@ -39,7 +62,7 @@ At 8 scans/day x 8 searches each, planned discovery is 64 `search.list` calls/da
 
 ## Optional original creative with local AI
 
-Install Ollama (https://ollama.com/download/windows), run `ollama pull qwen3:4b`, start Ollama and press the generate-idea button. The model receives only title, category and creator; it does NOT watch the source clip. The prompt asks it to propose a new shoot/script, not to reupload.
+Install [Ollama for Windows](https://ollama.com/download/windows), run `ollama pull qwen3:4b`, and start Ollama. In **Cài đặt → AI Ollama**, keep `http://localhost:11434/api/generate` and `qwen3:4b` (or enter your own local server/model), press **Lưu Ollama**, then **Kiểm tra Ollama đã lưu**. This checks the server's model list without downloading a model or generating content. Use **Radar xu hướng → Ý tưởng mới** to generate an idea. The model receives only title, category and creator; it does NOT watch the source clip. The prompt asks it to propose a new shoot/script, not to reupload. See [Windows setup](https://docs.ollama.com/windows) and [local API authentication](https://docs.ollama.com/api/authentication).
 
 ## Metrics and score
 
@@ -85,11 +108,11 @@ Your requirement is respected: **TikTok publishing happens in the Android TikTok
 
 ### First-time setup (USB cable)
 
-1. Download official [Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools) for Windows. Extract into `viral_hunter_ai/platform-tools/` so that `viral_hunter_ai/platform-tools/adb.exe` exists. Alternatively add `adb` to PATH or set `ADB_PATH=C:\\full\\path\\to\\adb.exe` in `.env`.
+1. The one-click launcher downloads official [Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools) into the project's `platform-tools/` folder. If using a different installation, enter the full path to `adb.exe` in **Cài đặt → Android / ADB** and save; leaving it empty restores automatic discovery.
 2. On Redmi Note 13: Settings -> About phone -> Detailed info and specs -> tap OS/MIUI version multiple times until Developer options are enabled. Go to Settings -> Additional settings -> Developer options -> enable **USB debugging**. Exact labels may differ with HyperOS/MIUI version.
 3. Connect the phone using a USB **data** cable. Unlock the phone and approve the **Allow USB debugging?** prompt for your trusted PC. Do not enable bootloader unlocking, rooting or security-disable options.
 4. Double-click `check_android.bat`. It should show your phone's actual model and serial. If you see `unauthorized`, look at the phone screen and authorize. If empty, try a known data-capable cable or a different USB port.
-5. Start the dashboard (`run_dashboard.bat`) and open the **Android TikTok handoff** tab. Upload an **original/authorized MP4**, enter your caption and verify rights, then click **Chuyển video sang điện thoại Android**.
+5. Start the dashboard and open **Đăng qua Android → Kết nối** to check the phone. In **Chuyển video**, upload an **original/authorized MP4**, enter your caption and verify rights, then click **Chuyển video sang Android**. The **Sau khi chuyển** tab explains the remaining phone steps.
 6. TikTok on the Android phone -> press `+` -> Upload -> choose the video from the phone media library (`Internal storage/Movies/ViralHunter` if browsing via Files) -> review details -> **you press Post manually**. The caption is also stored beside the video as a UTF-8 `_caption.txt` for reference. Some Android devices may need time to index a newly transferred video.
 7. After a successful transfer, the PC records `local_data/android_handoffs.jsonl` with state `transferred_to_phone_NOT_published`. This is NOT an attestation that TikTok has received/published anything. Update publishing status yourself after confirming the post and save its TikTok link.
 
@@ -105,31 +128,33 @@ Only local MP4 files with `owned` or `licensed` rights are allowed through the h
 
 **Notes:** USB debugging is a powerful development feature. Only authorize a trusted computer and turn it off when no longer needed. TikTok and Android may change UI and media-indexing behavior; this handoff intentionally avoids fragile UI automation and policy evasion.
 
-## Android TikTok handoff (USB / ADB)
-
-Use **your own Android phone** to finish posting. This feature was designed for a Redmi Note 13 class device but uses the phone model reported by ADB; it has not been tested on the user's physical handset.
-
-1. Install Android SDK Platform Tools from https://developer.android.com/tools/releases/platform-tools.
-2. Enable Developer Options and USB debugging in Android settings, connect a data-capable USB cable, unlock your phone, and authorize the PC.
-3. Add `ADB_PATH` in your local `.env` if `adb.exe` is not on Windows PATH.
-4. Run `check_android.bat`, then go to the **Android TikTok handoff** tab in the dashboard.
-5. Select only an MP4 you own or have a valid license to use. Confirm the rights checkbox, transfer the file, and review it in TikTok on the phone. Tap **Post** yourself after checking all details.
-
-This workflow transfers files to `/sdcard/Movies/ViralHunter/`, creates a separate caption `.txt` file, and optionally opens TikTok. It **does not** press Post, upload automatically, authenticate to TikTok, or guarantee appearance in the gallery. Grant USB debugging only to a trusted computer and disable it when not required.
+The software uses the phone model reported by ADB. It has not been tested on the user's physical handset; successful logic tests do not establish Windows installer or Android device compatibility.
 
 ## Security / public repository hygiene
 
 - Never commit `.env`, API keys, passwords, authentication tokens, personal videos, SQLite databases, scan logs, or local Android handoff history.
-- `.env.example` includes placeholders, not credentials. Copy it to `.env` on your PC and insert your own key locally.
+- `.env.example` leaves the YouTube key empty and includes connection defaults, not credentials. The launcher creates `.env` if needed; enter your key in **Cài đặt → YouTube API**. The local `.env` is unencrypted and must remain private.
 - Before committing future changes, review `git status`, `git diff --cached`, and the files to be pushed. The `.gitignore` is preventive, not a guarantee for already tracked files.
 - All YouTube data access is performed at runtime using your own API key. This repository does not contain an API key or credentials for any linked accounts.
 
 ## UI/UX refresh — Vietnamese dashboard
 
-The Streamlit dashboard has five sections in the sidebar: **Radar xu hướng**, **Nhập Facebook Reels**, **Phân tích TikTok**, and **Đăng qua Android**. The visual system uses a light, high-contrast teal/navy theme. Radar supports accent-insensitive Vietnamese search, platform, age, score, confidence and rights filters; a selectable ranking table; compact KPIs; CSV export; and a per-video editorial review form. After saving a review the page updates automatically.
+The Streamlit dashboard has six sections in the sidebar. Long screens are split into tabs so related tasks remain together:
+
+| Screen | Tabs |
+|---|---|
+| **Radar xu hướng** | Bảng xếp hạng; Chi tiết & kiểm duyệt; Ý tưởng mới; Hướng dẫn |
+| **Nhập Facebook Reels** | Nhập CSV; Hướng dẫn & CSV mẫu |
+| **Content Queue** | Danh sách; Chi tiết & tiến độ; Thêm ý tưởng |
+| **Phân tích TikTok** | Nhập CSV & hướng dẫn; Theo chủ đề; Từng video |
+| **Đăng qua Android** | Kết nối; Chuyển video; Sau khi chuyển |
+| **Cài đặt** | YouTube API; AI Ollama; Android / ADB; Facebook & TikTok |
+
+The visual system uses a light, high-contrast teal/navy theme. Radar keeps accent-insensitive Vietnamese search, platform, age, score, confidence and rights filters; a selectable ranking table; compact KPIs; CSV export; and a per-video editorial review form. Select a video in **Bảng xếp hạng** before opening its detail or idea tab. After saving a review the page updates automatically.
 
 - Open the dashboard with `run_dashboard.bat` on Windows after completing setup.
 - `ui_helpers.py` contains testable filtering, safe-link handling and TikTok analytics validation.
+- `settings_page.py` contains the settings UI and official setup guides; `app_settings.py` handles local persistence, input validation and explicit connection checks. No new dependencies or database tables are required for this update.
 - `.streamlit/config.toml` defines the local visual theme (no credentials).
 - The Android flow continues to require an explicit user action to publish inside TikTok on the phone.
 
@@ -139,12 +164,12 @@ Run `python -m unittest discover -s tests -v` to check the dashboard helper logi
 
 The dashboard now includes **🎬 Content Queue** between Facebook import and TikTok analytics. The existing SQLite database is upgraded automatically on startup with a `content_queue` table; running `initialize()` again is safe and keeps existing rows.
 
-1. In **Radar xu hướng**, select a candidate, enter your **own new idea title** under *Thêm ý tưởng mới vào Content Queue*, and save. Only one queue item may reference the same source candidate. Alternatively add an independent idea from the **Content Queue** page.
-2. In **Content Queue**, edit the original idea title, series/topic, and caption. Change status from **Ý tưởng** (`idea`) to **Đang sản xuất** (`production`), then **Sẵn sàng** (`ready`) when your own or licensed MP4 is prepared. This step does not download or grant rights to source footage.
+1. In **Radar xu hướng → Bảng xếp hạng**, select a candidate, open **Ý tưởng mới**, enter your **own new idea title**, and save to Content Queue. Only one queue item may reference the same source candidate. Alternatively add an independent idea from **Content Queue → Thêm ý tưởng**.
+2. In **Content Queue → Danh sách**, select an item, then open **Chi tiết & tiến độ** to edit its original idea title, series/topic, and caption. Change status from **Ý tưởng** (`idea`) to **Đang sản xuất** (`production`), then **Sẵn sàng** (`ready`) when your own or licensed MP4 is prepared. This step does not download or grant rights to source footage.
 3. In **Đăng qua Android**, optionally select a queue item in `ready` status. Choose your local MP4, confirm rights, and transfer it via USB/ADB. A **successful transfer** changes that queue entry to `transferred` and records the destination path. It does not post or touch TikTok's Publish button.
 4. Open TikTok on **your Android phone**, upload and publish manually. Return to **Content Queue**, select **Đã đăng (tự xác nhận)** (`posted`), paste the actual HTTPS TikTok video link, and save. The system validates the TikTok link format but **does not verify that TikTok published or indexed the video**.
 5. To see your progress, filter by status. The counts distinguish unpublished ideas from self-confirmed posts. TikTok follower performance is still loaded separately from your own CSV, not fetched or attributed automatically in this version.
 
 **Source retention:** YouTube reference rows may expire under data-retention rules. The queue keeps your independently written idea even when its source row is removed; its optional source link then disappears. Do not use a source reference as proof of reuse permission. The queue is a small extension of `core.py` and `dashboard.py`, with SQLite only; no new services, frameworks, or dependencies were added.
 
-**Test:** `python -m unittest discover -s tests -v` (16 tests including 5 queue tests, in this revision).
+**Test:** `python -m unittest discover -s tests -v`. See the current PR/CI results for the test count and validation evidence; logic tests do not replace a physical Windows/Android smoke test.

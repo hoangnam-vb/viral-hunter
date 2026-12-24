@@ -261,7 +261,6 @@ Nhánh `feat/system-diagnostics`, mã triển khai `2ccde62` trên main `8df4145
 dịch vụ, môi trường và sự cố từ launcher tới Dashboard. Sáu tab, log cục bộ có xoay vòng và
 báo cáo hỗ trợ đã có trong nhánh cục bộ. Không thay đổi schema hoặc triển khai Growth Tracker.
 
-50/50 test đạt trên Linux Python 3.12, gồm 38 test gốc. Chưa có PR hoặc kết quả CI do GitHub
-trả 401. Tiếp theo cần đẩy nhánh, mở PR, kiểm tra Actions, chạy Windows và thiết bị Android
+50/50 test đạt trên Linux Python 3.12, gồm 38 test gốc. [PR #9](https://github.com/hoangnam-vb/viral-hunter/pull/9) đã mở. CI đạt trên 90fcde4. Tiếp theo cần chạy Windows và thiết bị Android
 thật, kiểm tra hiển thị desktop/mobile và chỉ merge khi được phép. Xem README.md để sử dụng và
 mục cuối PROJECT_HANDOFF.md để đối chiếu tệp, kiến trúc và các giới hạn.

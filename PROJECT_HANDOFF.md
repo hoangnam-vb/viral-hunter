@@ -694,8 +694,7 @@ Tính năng Content Queue được chủ dự án yêu cầu triển khai theo h
 
 Mục tiêu là giúp người dùng xác định thành phần lỗi, kiểm tra lại và chuyển bằng chứng kỹ thuật
 đã lọc cho người hỗ trợ. Nhánh `feat/system-diagnostics`, nền `8df4145`, mã tính năng `2ccde62`.
-Chưa push được do thiếu xác thực ghi GitHub (CLI trả HTTP 401). Chưa có PR, CI chưa xác minh,
-main chưa merge. Hướng dẫn dưới đây thay thế tham chiếu lịch sử tới scan.log và các BAT cũ.
+Đã đẩy nhánh và mở [PR #9](https://github.com/hoangnam-vb/viral-hunter/pull/9). [CI tại 90fcde4](https://github.com/hoangnam-vb/viral-hunter/actions/runs/51627509608) đạt Python 3.11, 3.13 và kiểm tra cú pháp PowerShell. Chưa merge. Hướng dẫn dưới đây thay thế tham chiếu lịch sử tới scan.log và các BAT cũ.
 
 ### Tệp và luồng dữ liệu
 
@@ -740,4 +739,3 @@ khi thiếu Python, ghi MissingPython và trả 37. Chưa kiểm thử trên Win
 API thật, Ollama thật, thao tác clipboard hoặc hiển thị trực quan trên các kích thước màn hình.
 
 Kết nối lại GitHub có quyền ghi, push nhánh, mở PR về main, theo dõi Actions Python 3.11/3.13
-và PowerShell. Xác minh các giới hạn trên trước nghiệm thu. Không merge khi chưa có phép.

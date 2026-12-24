@@ -5,27 +5,29 @@ TikTok publication remains a user-confirmed action on an Android phone.
 """
 from __future__ import annotations
 
+import diagnostics as diag
 import csv
 import io
 import tempfile
 from pathlib import Path
 from urllib.parse import quote
 
-import pandas as pd
-import streamlit as st
+with diag.monitor('Dashboard'):
+    import pandas as pd
+    import streamlit as st
 
-from ai_ideas import suggest_original_idea
-from app_settings import load_settings, configured_youtube_key
-from android_publisher import (AndroidDeviceError, connected_device,
-                               open_tiktok_on_phone, stage_video)
-from core import (connect, initialize, update_review, create_queue_item,
-                  list_queue_items, update_queue_item, record_android_transfer)
-from import_reels import import_rows
-from scoring import compute_cards
-from settings_page import render_settings_page
-from ui_helpers import (PLATFORM_LABELS, RIGHTS_LABELS, TIKTOK_LABELS,
-                        candidate_rows, filter_candidates, performance_report,
-                        summary_counts, validated_link)
+    from ai_ideas import suggest_original_idea
+    from app_settings import load_settings, configured_youtube_key
+    from android_publisher import (AndroidDeviceError, connected_device,
+                                   open_tiktok_on_phone, stage_video)
+    from core import (connect, initialize, update_review, create_queue_item,
+                      list_queue_items, update_queue_item, record_android_transfer)
+    from import_reels import import_rows
+    from scoring import compute_cards
+    from settings_page import render_settings_page
+    from ui_helpers import (PLATFORM_LABELS, RIGHTS_LABELS, TIKTOK_LABELS,
+                            candidate_rows, filter_candidates, performance_report,
+                            summary_counts, validated_link)
 
 st.set_page_config(page_title='Viral Hunter AI | Radar xu hướng', page_icon='📡',
                    layout='wide', initial_sidebar_state='expanded')
@@ -239,6 +241,7 @@ def radar_page(db) -> None:
                             st.toast('Đã lưu kiểm duyệt', icon='✅')
                             st.rerun()
                         except ValueError as exc:
+                            diag.capture('Radar')
                             st.error(str(exc))
 
     with ideas_tab:
@@ -252,7 +255,8 @@ def radar_page(db) -> None:
                     try:
                         st.session_state['idea_result'] = (selected['id'], suggest_original_idea(selected))
                     except Exception as exc:
-                        st.error(f'Không kết nối được Ollama: {exc}')
+                        diag.capture('Ollama')
+                        st.error('Không kết nối được Ollama. Mở Chẩn đoán hệ thống để kiểm tra.')
             if 'idea_result' in st.session_state and st.session_state['idea_result'][0] == selected['id']:
                 st.markdown(st.session_state['idea_result'][1])
             with st.form(key=f"queue_from_radar_{selected['id']}"):
@@ -265,6 +269,7 @@ def radar_page(db) -> None:
                         st.toast('Đã thêm vào Content Queue', icon='✅')
                         st.rerun()
                     except ValueError as exc:
+                        diag.capture('Content Queue')
                         st.error(str(exc))
 
     with guide_tab:
@@ -344,6 +349,7 @@ def queue_page(db) -> None:
                         st.toast('Đã lưu tiến độ', icon='✅')
                         st.rerun()
                     except ValueError as exc:
+                        diag.capture('Content Queue')
                         st.error(str(exc))
             st.caption('Chỉ đánh dấu Đã chuyển Android sau khi chuyển MP4 thành công tại trang Đăng qua Android.')
 
@@ -357,6 +363,7 @@ def queue_page(db) -> None:
                     st.toast('Đã thêm ý tưởng', icon='✅')
                     st.rerun()
                 except ValueError as exc:
+                    diag.capture('Content Queue')
                     st.error(str(exc))
 
 
@@ -379,6 +386,7 @@ def reels_page(db) -> None:
                         for issue in errors[:12]:
                             st.error(issue)
                 except (UnicodeDecodeError, ValueError, csv.Error) as exc:
+                    diag.capture('Facebook CSV')
                     st.error(f'CSV không hợp lệ: {exc}')
     with guide_tab:
         st.markdown('**Quy trình:** lấy mẫu CSV → điền video có nguồn → cập nhật lại lượt xem '
@@ -422,6 +430,7 @@ def performance_page() -> None:
                 details, by_topic, overall = performance_report(raw)
                 st.success(f'Đã đọc {len(details)} video. Mở tab Theo chủ đề hoặc Từng video để xem.')
             except (ValueError, KeyError, pd.errors.ParserError) as exc:
+                diag.capture('TikTok Analytics')
                 st.error(f'Không đọc được số liệu: {exc}')
     with overview_tab:
         if details is None:
@@ -460,6 +469,7 @@ def android_page(db) -> None:
                 device = connected_device()
                 st.session_state['android_connection_result'] = (True, device.model)
             except AndroidDeviceError as exc:
+                diag.capture('Android')
                 st.session_state['android_connection_result'] = (False, str(exc))
         status = st.session_state.get('android_connection_result')
         if status:
@@ -515,6 +525,7 @@ def android_page(db) -> None:
                         record_android_transfer(db, queue_id, result['remote_video'])
                     st.success('Đã chuyển video đến điện thoại. Chưa đăng lên TikTok.')
                 except (AndroidDeviceError, ValueError, OSError) as exc:
+                    diag.capture('Android')
                     st.error(f'Không thể chuyển video: {exc}')
                 finally:
                     if temp_path:
@@ -530,13 +541,21 @@ def android_page(db) -> None:
             try:
                 st.info(open_tiktok_on_phone())
             except AndroidDeviceError as exc:
+                diag.capture('Android')
                 st.error(f'Chưa thể mở TikTok: {exc}')
         st.caption('Hệ thống không điều khiển nút Đăng và không xác nhận video đã được xuất bản.')
         st.caption('Sau khi tự đăng thành công, mở Content Queue → Chi tiết & tiến độ, '
                    'chọn Đã đăng và lưu link TikTok của video.')
 
 
-load_settings()
+diag.SESSION.set(st.session_state.setdefault('diag_session', diag.uuid4().hex))
+diag.OP.set(diag.uuid4().hex)
+try:
+    config = load_settings()
+except (OSError, UnicodeError):
+    diag.capture('Cấu hình')
+    config = {'YOUTUBE_API_KEY': ''}
+    st.error('Không đọc được .env. Kiểm tra quyền đọc và mã hóa UTF-8.')
 
 with st.sidebar:
     st.markdown('<div class="vh-brand">VIRAL HUNTER AI</div><div class="vh-brand-sub">TREND INTELLIGENCE · VIỆT NAM</div>', unsafe_allow_html=True)
@@ -544,12 +563,12 @@ with st.sidebar:
     page = st.radio('Điều hướng',
                     ['📈 Radar xu hướng', '📥 Nhập Facebook Reels',
                      '🎬 Content Queue', '🎯 Phân tích TikTok', '📱 Đăng qua Android',
-                     '⚙️ Cài đặt'], key='navigation', label_visibility='collapsed')
+                     '⚙️ Cài đặt', '🩺 Chẩn đoán hệ thống'], key='navigation', label_visibility='collapsed')
     st.divider()
     st.caption('**Quy trình:** Radar → Content Queue → Chuyển Android → Xác nhận đăng.')
     st.caption('Ứng dụng chạy trên máy của bạn; không tự đăng TikTok.')
     st.caption('KẾT NỐI HỆ THỐNG')
-    if configured_youtube_key():
+    if configured_youtube_key(config['YOUTUBE_API_KEY']):
         st.success('YouTube · Đã cấu hình key')
     else:
         st.warning('YouTube · Chưa cấu hình key')
@@ -557,24 +576,28 @@ with st.sidebar:
         st.button('⚙️ Mở cài đặt', use_container_width=True,
                   on_click=lambda: st.session_state.update(navigation='⚙️ Cài đặt'))
 
-if page == '⚙️ Cài đặt':
-    render_settings_page()
-elif page == '🎯 Phân tích TikTok':
-    performance_page()
-else:
-    connection = connect()
-    try:
-        initialize(connection)
-        if page == '📈 Radar xu hướng':
-            radar_page(connection)
-        elif page == '📥 Nhập Facebook Reels':
-            reels_page(connection)
-        elif page == '🎬 Content Queue':
-            queue_page(connection)
-        else:
-            android_page(connection)
-    finally:
-        connection.close()
+with diag.monitor(page):
+    if page == '🩺 Chẩn đoán hệ thống':
+        from diagnostics_page import render
+        render()
+    elif page == '⚙️ Cài đặt':
+        render_settings_page()
+    elif page == '🎯 Phân tích TikTok':
+        performance_page()
+    else:
+        connection = connect()
+        try:
+            initialize(connection)
+            if page == '📈 Radar xu hướng':
+                radar_page(connection)
+            elif page == '📥 Nhập Facebook Reels':
+                reels_page(connection)
+            elif page == '🎬 Content Queue':
+                queue_page(connection)
+            else:
+                android_page(connection)
+        finally:
+            connection.close()
 
 st.divider()
 st.caption('Viral Hunter AI • Chỉ nghiên cứu xu hướng. Video gốc cần được sở hữu hoặc cấp quyền; '

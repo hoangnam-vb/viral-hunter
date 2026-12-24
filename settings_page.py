@@ -1,6 +1,7 @@
 """In-app connection settings and official setup guides."""
 from __future__ import annotations
 
+import diagnostics as diag
 import subprocess
 import sys
 from pathlib import Path
@@ -15,8 +16,10 @@ def _save(updates: dict[str, str], message: str, check_key: str) -> None:
     try:
         save_settings(updates)
     except ValueError as exc:
+        diag.capture('Cài đặt')
         st.error(str(exc))
     except OSError:
+        diag.capture('Cài đặt')
         st.error('Không lưu được cài đặt. Kiểm tra quyền ghi vào thư mục phần mềm rồi thử lại.')
     else:
         st.session_state.pop(check_key, None)
@@ -90,8 +93,10 @@ def render_settings_page() -> None:
                         if result.returncode == 0:
                             st.success('Đã quét xong. Mở Radar để xem dữ liệu.')
                         else:
+                            diag.event('YouTube', 'SUBPROCESS', exit_code=result.returncode)
                             st.error('Quét thất bại. Kiểm tra key, hạn mức API và kết nối mạng.')
                     except (OSError, subprocess.TimeoutExpired):
+                        diag.capture('Cài đặt')
                         st.error('Không thể hoàn tất quét. Vui lòng thử lại.')
 
             st.caption('Key nằm trong .env riêng trên máy, không được mã hóa và không đưa lên GitHub. '

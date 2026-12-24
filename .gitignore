@@ -42,3 +42,4 @@ exports/
 .idea/
 .DS_Store
 Thumbs.db
+*.log.[123]

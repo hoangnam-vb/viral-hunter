@@ -5,6 +5,7 @@ footage. TikTok publishing is completed by the user in the Android app.
 """
 from __future__ import annotations
 
+import diagnostics as diag
 import argparse
 import hashlib
 import json
@@ -149,7 +150,7 @@ def stage_video(path: str | Path, *, caption: str, rights_status: str,
                       '-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE',
                       '-d',f'file://{remote_video}'], serial=device.serial, timeout=15)
     except AndroidDeviceError:
-        pass
+        diag.capture('ADB', 'WARNING')
 
     result = {
         'transferred_at_utc': datetime.now(timezone.utc).isoformat(),
@@ -208,8 +209,10 @@ def main() -> None:
                                          evidence=args.evidence, serial=args.serial),ensure_ascii=False,indent=2))
             print('Transferred only. Finish and confirm publishing inside TikTok on the Android phone.')
     except (ValueError,AndroidDeviceError) as exc:
+        diag.capture('Android')
         parser.exit(2,f'ERROR: {exc}\n')
 
 
 if __name__ == '__main__':
-    main()
+    with diag.monitor('android_publisher'):
+        main()

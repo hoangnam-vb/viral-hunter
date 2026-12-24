@@ -1,4 +1,5 @@
 """Import observations a user is permitted to access. No Meta scraping."""
+import diagnostics as diag
 import argparse
 import csv
 from urllib.parse import urlparse
@@ -27,6 +28,8 @@ def import_rows(db, records):
                          row.get('observed_at') or None)
             successes+=1
         except (ValueError,TypeError,KeyError) as exc:
+            if not failures:
+                diag.capture('Facebook CSV')
             failures.append(f'CSV row {idx}: {exc}')
     db.commit()
     return successes,failures
@@ -42,4 +45,6 @@ def main():
     print(f'Imported {successes} snapshots')
     for error in failures:print(error)
 
-if __name__=='__main__':main()
+if __name__ == '__main__':
+    with diag.monitor('import_reels'):
+        main()

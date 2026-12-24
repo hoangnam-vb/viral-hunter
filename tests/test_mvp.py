@@ -79,4 +79,21 @@ class TestMvp(unittest.TestCase):
         update_review(self.db,vid,'licensed','written permission reference','not_checked','',3,'','general')
         self.assertTrue(compute_cards(self.db,now=now)[0]['reuse_allowed'])
 
+
+class ScanRegression(unittest.TestCase):
+    def test_windows_output_and_vietnamese_search(self):
+        import io
+        import youtube_collector as collector
+        session = Mock()
+        session.get.return_value.status_code = 200
+        session.get.return_value.json.return_value = {'items': [{'id': {'videoId': 'abc'}}]}
+        with io.TextIOWrapper(io.BytesIO(), encoding='cp1252') as output, patch('sys.stdout', output):
+            results = collector.discover(session, 'dummy', 72, 1)
+        self.assertEqual(results, {'abc': collector.QUERIES[0]})
+        params = session.get.call_args.kwargs['params']
+        self.assertEqual(params['q'], 'hài hước tình huống')
+        self.assertEqual(params['part'], 'snippet')
+        self.assertEqual(params['fields'], 'items(id(videoId))')
+
+
 if __name__=='__main__': unittest.main()

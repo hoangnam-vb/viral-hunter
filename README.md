@@ -196,3 +196,6 @@ Trong thanh bên, mở **Trung tâm lỗi** để tìm lỗi và cảnh báo tr�
 Chọn **Xem chi tiết sự cố** để đọc hướng dẫn, xem chuỗi lời gọi và tải JSON đã lọc.
 Nút kiểm tra YouTube dùng hạn mức. Kiểm tra kết nối thành công chưa xác nhận thao tác quét
 hoặc tạo ý tưởng thành công. Dùng **Tải lại nhật ký** để cập nhật danh sách.
+
+Nếu **Quét YouTube ngay** thất bại, sao chép mã tác vụ dưới thông báo rồi tìm mã đó
+trong **Trung tâm lỗi**. Chỉ chia sẻ mã lỗi, HTTP, lý do và endpoint. Không chia sẻ key.

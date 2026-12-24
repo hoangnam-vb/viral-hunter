@@ -238,3 +238,35 @@ class DiagnosticsTest(unittest.TestCase):
             (row['code'], row['endpoint'], row['timeout']), ('TIMEOUT', '/youtube/v3/search', 25)
         )
         self.assertNotIn(KEY, str(row))
+
+    @patch('settings_page.subprocess.run')
+    def test_scan_failure_uses_only_matching_safe_error(self, run):
+        import settings_page
+        run.return_value.returncode = 1
+        run.return_value.stderr = KEY
+        d.event('YouTube', 'HTTP_403', 'Hết quota.', endpoint='/youtube/v3/search', provider='quotaExceeded')
+        d.event('youtube_collector', 'RuntimeError', level='CRITICAL')
+        token = d.OP.set('a' * 32)
+        try:
+            d.event('YouTube', 'HTTP_401')
+        finally:
+            d.OP.reset(token)
+        ok, message = settings_page._scan()
+        self.assertFalse(ok)
+        for label in ('HTTP_403', 'quotaExceeded', '/youtube/v3/search'):
+            self.assertIn(label, message)
+        self.assertNotIn(KEY, message)
+        self.assertNotIn('HTTP_401', message)
+        self.assertIn(d.OP.get(), run.call_args.args[0])
+        self.assertIn('utf8', run.call_args.args[0])
+
+    @patch('settings_page.subprocess.run')
+    def test_scan_timeout_and_no_results(self, run):
+        import settings_page
+        import subprocess
+        run.side_effect = subprocess.TimeoutExpired('collector', 600)
+        self.assertIn('10 phút', settings_page._scan()[1])
+        run.side_effect = None
+        run.return_value.returncode = 0
+        d.event('YouTube', 'SCAN_DONE', 'Ghi nhận 0 video phù hợp.', level='INFO')
+        self.assertIn('0 video', settings_page._scan()[1])

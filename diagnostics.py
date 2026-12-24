@@ -36,6 +36,8 @@ REASONS = set(
     'quotaExceeded dailyLimitExceeded rateLimitExceeded userRateLimitExceeded keyInvalid accessNotConfigured forbidden insufficientPermissions backendError SERVICE_DISABLED API_KEY_INVALID API_KEY_EXPIRED API_KEY_NOT_FOUND API_KEY_HTTP_REFERRER_BLOCKED API_KEY_IP_ADDRESS_BLOCKED API_KEY_SERVICE_BLOCKED ipRefererBlocked'.split()
 )
 GUIDE = {
+    'UnicodeEncodeError': 'Lỗi mã hóa ký tự. Cập nhật bộ quét và khởi động lại ứng dụng.',
+    'INVALID_JSON': 'Không đọc được phản hồi JSON. Kiểm tra proxy hoặc kết nối rồi thử lại.',
     'DNS_ERROR': 'Không phân giải được tên miền. Kiểm tra DNS và mạng.',
     'SSL_ERROR': 'TLS thất bại. Kiểm tra ngày giờ và chứng chỉ.',
     'TIMEOUT': 'Hết thời gian chờ. Kiểm tra mạng và thử lại.',
@@ -210,13 +212,15 @@ def capture(module, level='ERROR', **fields):
     return event(module, level=level, exc=exc, **info, **fields)
 
 
-def history():
+def history(operation=None):
     for name in ('system.log', 'startup.log', 'launcher.log'):
         for suffix in ('', '.1', '.2', '.3'):
             try:
                 path = LOGS / (name + suffix)
                 with path.open(encoding='utf-8-sig', errors='replace') as stream:
                     for index, line in enumerate(stream):
+                        if operation and operation not in line:
+                            continue
                         if name == 'launcher.log' and line.startswith('Launcher failed'):
                             yield dict(
                                 module='Launcher',
@@ -231,6 +235,8 @@ def history():
                             continue
                         try:
                             row = json.loads(line)
+                            if operation and (not isinstance(row, dict) or row.get('operation') != operation):
+                                continue
                             if isinstance(row, dict) and all(
                                 isinstance(row.get(k), str)
                                 for k in ('time', 'module', 'code', 'message', 'level', 'id', 'status')

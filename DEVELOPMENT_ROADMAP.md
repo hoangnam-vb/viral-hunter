@@ -267,3 +267,6 @@ mục cuối PROJECT_HANDOFF.md để đối chiếu tệp, kiến trúc và cá
 
 Bổ sung ngày 24/12/2026 trong PR #9. Trung tâm lỗi tìm trên các bản log còn lưu,
 lọc riêng sự cố API và tải chi tiết JSON. Đã kiểm thử cục bộ 53/53, cần xác minh trên máy thật.
+
+24/12/2026 · Sửa lỗi in tiến độ quét YouTube trên đầu ra CP1252, liên kết lỗi quét với
+mã tác vụ. 56 test đạt cục bộ. Cần kiểm tra lại trên Windows với cấu hình người dùng.

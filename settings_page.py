@@ -37,6 +37,42 @@ def _check_result(key: str) -> None:
         st.caption('Kết quả lần kiểm tra gần nhất trong phiên này. Lưu cấu hình mới sẽ xóa kết quả cũ.')
 
 
+def _scan() -> tuple[bool, str]:
+    root = Path(__file__).resolve().parent
+    operation = diag.OP.get()
+    try:
+        result = subprocess.run(
+            [sys.executable, '-X', 'utf8', str(root / 'youtube_collector.py'),
+             '--mode', 'both', '--max-terms', '8', '--operation', operation],
+            cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            timeout=600, check=False)
+    except subprocess.TimeoutExpired:
+        diag.capture('YouTube')
+        return False, 'Quét quá 10 phút. Kiểm tra mạng và dữ liệu đã lưu trong Radar.'
+    except OSError:
+        row = diag.capture('YouTube')
+        return False, f"Không khởi chạy được bộ quét ({row['code']}). {row['message']}"
+
+    # Only read structured, sanitized events from this scan. Never display raw stderr.
+    try:
+        events = sorted(diag.history(operation), key=lambda row: row['time'], reverse=True)
+    except OSError:
+        diag.capture('Nhật ký')
+        events = []
+    if result.returncode == 0:
+        summary = next((r['message'] for r in events if r['code'] == 'SCAN_DONE'), 'Quét xong.')
+        return True, summary + ' Mở Radar để xem dữ liệu.'
+    for row in events:
+        if row['module'] == 'youtube_collector' and row['code'] == 'RuntimeError':
+            continue  # the underlying API error was logged before the wrapper
+        if row['level'] not in ('ERROR', 'CRITICAL'):
+            continue
+        detail = ' · '.join(str(row[k]) for k in ('module','code','provider','endpoint') if row.get(k))
+        return False, f"Quét thất bại ({detail}). {row['message']}"
+    diag.event('YouTube', 'SUBPROCESS', exit_code=result.returncode)
+    return False, f'Bộ quét dừng với mã {result.returncode}. Không có chi tiết từ tiến trình quét.'
+
+
 def render_settings_page() -> None:
     settings = load_settings()
     st.title('Cài đặt kết nối')
@@ -83,21 +119,10 @@ def render_settings_page() -> None:
             _check_result('youtube_check')
             if st.button('Quét YouTube ngay', disabled=not has_key, type='primary'):
                 with st.spinner('Đang thu thập dữ liệu YouTube...'):
-                    try:
-                        root = Path(__file__).resolve().parent
-                        result = subprocess.run(
-                            [sys.executable, str(root / 'youtube_collector.py'),
-                             '--mode', 'both', '--max-terms', '8'],
-                            cwd=root, stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL, timeout=600, check=False)
-                        if result.returncode == 0:
-                            st.success('Đã quét xong. Mở Radar để xem dữ liệu.')
-                        else:
-                            diag.event('YouTube', 'SUBPROCESS', exit_code=result.returncode)
-                            st.error('Quét thất bại. Kiểm tra key, hạn mức API và kết nối mạng.')
-                    except (OSError, subprocess.TimeoutExpired):
-                        diag.capture('Cài đặt')
-                        st.error('Không thể hoàn tất quét. Vui lòng thử lại.')
+                    ok, message = _scan()
+                    (st.success if ok else st.error)(message)
+                    if not ok:
+                        st.caption(f'Mở Trung tâm lỗi và tìm mã tác vụ {diag.OP.get()}')
 
             st.caption('Key nằm trong .env riêng trên máy, không được mã hóa và không đưa lên GitHub. '
                        'Không chia sẻ tệp này hoặc ảnh chụp chứa key.')

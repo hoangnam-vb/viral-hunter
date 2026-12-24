@@ -689,3 +689,55 @@ Tính năng Content Queue được chủ dự án yêu cầu triển khai theo h
 - Cải thiện theme, sidebar, KPI, nút, tab, bảng và khoảng cách trên màn hình nhỏ; thêm lối tắt đến cài đặt quét từ Radar.
 - Không thêm dependency, không đổi database, không đổi launcher hoặc logic nghiệp vụ. Không triển khai giai đoạn khác.
 - Nghiệm thu: kiểm tra trực quan sáu trang, desktop/mobile, điều hướng, trạng thái key, quét và Android. Chưa kiểm thử trực quan hoặc xác minh CI; cần thực hiện trước khi đánh dấu hoàn tất.
+
+## System Diagnostics V1 · 24/12/2026
+
+Mục tiêu là giúp người dùng xác định thành phần lỗi, kiểm tra lại và chuyển bằng chứng kỹ thuật
+đã lọc cho người hỗ trợ. Nhánh `feat/system-diagnostics`, nền `8df4145`, mã tính năng `2ccde62`.
+Chưa push được do thiếu xác thực ghi GitHub (CLI trả HTTP 401). Chưa có PR, CI chưa xác minh,
+main chưa merge. Hướng dẫn dưới đây thay thế tham chiếu lịch sử tới scan.log và các BAT cũ.
+
+### Tệp và luồng dữ liệu
+
+- Mới có `diagnostics.py` (ghi sự kiện, phân loại, kiểm tra), `diagnostics_page.py` (sáu tab,
+  lọc và xuất) và `tests/test_diagnostics.py` (12 test).
+- Sửa `START_VIRAL_HUNTER.bat` và `bootstrap_windows.ps1`. Chế độ quét theo lịch vẫn dùng
+  --scan. PowerShell ghi giai đoạn lỗi, loại ngoại lệ và mã thoát nếu có vào startup.log.
+  Mã thoát 37 báo BAT rằng PowerShell đã ghi log. Nếu không, BAT thử ghi launcher.log.
+- Sửa `dashboard.py`, `settings_page.py`, `app_settings.py`, `youtube_collector.py`,
+  `android_publisher.py`, `import_reels.py`. Bắt lỗi tại ranh giới Dashboard, CLI và các
+  nhánh đã xử lý ngoại lệ. Truy vết SQLite và Scoring qua loại ngoại lệ hoặc khung gọi.
+  Lỗi từng dòng CSV được gom bằng cách ghi lỗi đầu tiên mỗi lượt nhập. Không lưu nội dung CSV.
+- Sửa `.gitignore`, `README.md`, `DEVELOPMENT_ROADMAP.md` và `PROJECT_HANDOFF.md`.
+  Không có BAT mới hoặc dependency mới. Dùng packaging đã đi kèm Streamlit để đọc requirements.
+- `local_data/logs/system.log` dùng JSON từng dòng, khóa tệp cấp hệ điều hành. PowerShell dùng mutex.
+  Giới hạn khoảng 5 MiB mỗi tệp và ba bản lưu mỗi loại. Không thu thập stdout/stderr thô,
+  biến cục bộ, mã nguồn, serial, URL đầy đủ hoặc nội dung phản hồi tùy ý. Chỉ giữ reason
+  đã biết và ID yêu cầu dạng hex phù hợp. Vì vậy một số trường sẽ không có dữ liệu.
+
+### Sử dụng và giới hạn
+
+Chạy START_VIRAL_HUNTER.bat → Chẩn đoán hệ thống → Kiểm tra toàn bộ hệ thống. API dùng
+videoCategories và /api/tags khi nhấn nút. Kiểm tra mạng dùng www.googleapis.com, kết quả chỉ
+đại diện cho đích này. SQLite chỉ đọc ba bảng, không xác minh toàn vẹn mọi hàng. Cảnh báo
+dung lượng dưới 1 GiB. Kiểm tra lại sau khi đổi .env. Phiên bản phát hành chưa được khai báo.
+Chọn sự kiện trong Nhật ký rồi xem Chi tiết. Báo cáo hỗ trợ kỹ thuật → Chuẩn bị báo cáo →
+TXT, JSON, CSV hoặc AI.txt. Sao chép bằng biểu tượng trên khối mã.
+
+Lọc, đếm số lần xuất hiện và xuất trong 500 sự kiện mới nhất. KPI 24 giờ dựa trên log còn giữ,
+không tính dự phòng BAT thiếu giờ UTC. ID tác vụ theo lượt chạy, chưa nối xuyên tiến trình.
+Log không bảo đảm ghi được khi mất điện, treo hệ điều hành hoặc hết quyền ghi.
+Không suy ra kết quả đăng video từ tình trạng ADB. Không thử đăng, tự sửa cấu hình hay gửi log.
+
+### Bằng chứng và bước tiếp
+
+Linux Python 3.12.14, trước sửa 38/38, sau sửa 50/50 với
+`python -m unittest discover -s tests -v`. Đã chạy compileall, git diff --check và parser PowerShell.
+AppTest xác minh điều hướng, sáu tab, chạy toàn bộ với mock và bốn nút tải. Test khác gồm lỗi
+HTTP, mạng, JSON, model, thiết bị, khóa SQLite, quyền ghi, lọc, che dữ liệu, xoay vòng,
+đọc sau khi tiến trình kết thúc và ba tiến trình ghi song song. PowerShell trên Linux chạy -Scan
+khi thiếu Python, ghi MissingPython và trả 37. Chưa kiểm thử trên Windows, Android vật lý,
+API thật, Ollama thật, thao tác clipboard hoặc hiển thị trực quan trên các kích thước màn hình.
+
+Kết nối lại GitHub có quyền ghi, push nhánh, mở PR về main, theo dõi Actions Python 3.11/3.13
+và PowerShell. Xác minh các giới hạn trên trước nghiệm thu. Không merge khi chưa có phép.

@@ -254,3 +254,14 @@ Bạn là kỹ sư tiếp quản Viral Hunter AI. Repository: https://github.com
 - Chỉ giữ `START_VIRAL_HUNTER.bat` ở thư mục gốc; bỏ bốn BAT cũ. Các hướng dẫn lịch sử nhắc đến BAT cũ đã được thay thế bởi quy trình này.
 - Quét YouTube: Cài đặt → YouTube API → Quét YouTube ngay; kiểm tra Android trong Dashboard. Lịch Task Scheduler cũ cần đổi sang `START_VIRAL_HUNTER.bat --scan` (sau lần khởi động đầu tiên).
 - Không thêm thư viện hoặc thay đổi database. Phạm vi độc lập với S1. Nghiệm thu: một BAT, mở Dashboard, quét và kiểm tra Android từ giao diện. Kiểm thử Windows thực tế còn chờ; PR/CI cần xác minh trước merge.
+
+## System Diagnostics V1 · 24/12/2026 · Chờ nghiệm thu
+
+Nhánh `feat/system-diagnostics`, mã triển khai `2ccde62` trên main `8df4145`. Tập trung kiểm tra
+dịch vụ, môi trường và sự cố từ launcher tới Dashboard. Sáu tab, log cục bộ có xoay vòng và
+báo cáo hỗ trợ đã có trong nhánh cục bộ. Không thay đổi schema hoặc triển khai Growth Tracker.
+
+50/50 test đạt trên Linux Python 3.12, gồm 38 test gốc. Chưa có PR hoặc kết quả CI do GitHub
+trả 401. Tiếp theo cần đẩy nhánh, mở PR, kiểm tra Actions, chạy Windows và thiết bị Android
+thật, kiểm tra hiển thị desktop/mobile và chỉ merge khi được phép. Xem README.md để sử dụng và
+mục cuối PROJECT_HANDOFF.md để đối chiếu tệp, kiến trúc và các giới hạn.

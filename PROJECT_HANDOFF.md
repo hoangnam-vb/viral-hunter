@@ -738,4 +738,4 @@ HTTP, mạng, JSON, model, thiết bị, khóa SQLite, quyền ghi, lọc, che d
 khi thiếu Python, ghi MissingPython và trả 37. Chưa kiểm thử trên Windows, Android vật lý,
 API thật, Ollama thật, thao tác clipboard hoặc hiển thị trực quan trên các kích thước màn hình.
 
-Kết nối lại GitHub có quyền ghi, push nhánh, mở PR về main, theo dõi Actions Python 3.11/3.13
+Kiểm tra Actions tại commit mới nhất và xác minh các giới hạn trên trước nghiệm thu. Không merge khi chưa có phép.

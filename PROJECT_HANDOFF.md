@@ -657,4 +657,4 @@ Tính năng Content Queue được chủ dự án yêu cầu triển khai theo h
 
 **Không tự cài Ollama:** local AI model là tùy chọn và lớn, nên không tải không hỏi. Quy trình nhấn Đăng TikTok vẫn bằng điện thoại Android; USB debugging phải do người dùng tự cấp quyền. **Không được hứa cài đặt hoàn toàn offline, không tương tác, hay đã thử máy Windows/Android thực nếu chưa test thực.**
 
-**Kiểm thử mới:** `tests/test_one_click.py` xác minh nguồn download, SHA-256, kiểm tra an toàn và bảo toàn launcher cũ; GitHub Actions Windows kiểm tra cú pháp PowerShell mà không thực sự tải hoặc cài Python/ADB. Đây là nâng cấp trải nghiệm cài đặt độc lập với lộ trình S1 Growth Tracker V1, không được đánh dấu S1 hoàn thành.
+**Kiểm thử mới:** `tests/test_one_click.py` xác minh nguồn download, SHA-256, kiểm tra an toàn và bảo toàn launcher cũ; GitHub Actions dùng pwsh kiểm tra cú pháp PowerShell mà không thực sự tải hoặc cài Python/ADB. Đây là nâng cấp trải nghiệm cài đặt độc lập với lộ trình S1 Growth Tracker V1, không được đánh dấu S1 hoàn thành.

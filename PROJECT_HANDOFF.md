@@ -675,3 +675,10 @@ Tính năng Content Queue được chủ dự án yêu cầu triển khai theo h
 **Kiểm thử mới:** `tests/test_one_click.py` xác minh nguồn download, SHA-256, kiểm tra an toàn và bảo toàn launcher cũ; GitHub Actions dùng pwsh kiểm tra cú pháp PowerShell mà không thực sự tải hoặc cài Python/ADB. Đây là nâng cấp trải nghiệm cài đặt độc lập với lộ trình S1 Growth Tracker V1, không được đánh dấu S1 hoàn thành.
 
 **Cập nhật 24/12/2026 — cài đặt và tab:** yêu cầu bổ sung được triển khai tại `app_settings.py`, `settings_page.py` và các tab của `dashboard.py`; sửa hướng dẫn hiện có để không còn yêu cầu người dùng nhập key bằng cách sửa tệp. Không thêm dependency/schema và không triển khai S1. Kết quả test/PR/CI ghi trong nhật ký ROADMAP; cài đặt Windows và điện thoại Android thật vẫn chưa được xác minh.
+
+
+## 2026-12-24 — Một BAT duy nhất
+
+- Chỉ giữ `START_VIRAL_HUNTER.bat` ở thư mục gốc; bỏ bốn BAT cũ. Các hướng dẫn lịch sử nhắc đến BAT cũ đã được thay thế bởi quy trình này.
+- Quét YouTube: Cài đặt → YouTube API → Quét YouTube ngay; kiểm tra Android trong Dashboard. Lịch Task Scheduler cũ cần đổi sang `START_VIRAL_HUNTER.bat --scan` (sau lần khởi động đầu tiên).
+- Không thêm thư viện hoặc thay đổi database. Phạm vi độc lập với S1. Nghiệm thu: một BAT, mở Dashboard, quét và kiểm tra Android từ giao diện. Kiểm thử Windows thực tế còn chờ; PR/CI cần xác minh trước merge.

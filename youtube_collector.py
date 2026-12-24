@@ -59,16 +59,16 @@ def discover(session, key, hours, max_terms):
     found = {}
     terms = QUERIES[:max_terms]
     order = 'date' if (datetime.now(timezone.utc).hour // 3) % 2 == 0 else 'viewCount'
-    for term in terms:
+    for index, term in enumerate(terms, 1):
         data = get(session, API+'/search', {
-            'key':key, 'part':'id', 'type':'video', 'q':term, 'regionCode':'VN',
+            'key':key, 'part':'snippet', 'fields':'items(id(videoId))', 'type':'video', 'q':term, 'regionCode':'VN',
             'relevanceLanguage':'vi', 'publishedAfter':since, 'videoDuration':'short',
             'order':order, 'maxResults':50, 'safeSearch':'moderate'
         })
         for result in data.get('items', []):
             video_id = result.get('id',{}).get('videoId')
             if video_id: found[video_id] = term
-        print(f'Search {term} ({order}): {len(data.get("items", []))} candidates')
+        print(f'Search {index}/{len(terms)} ({order}): {len(data.get("items", []))} candidates')
     return found
 
 
@@ -92,8 +92,8 @@ def refresh_statistics(session, key, ids):
                 'key':key, 'part':'statistics', 'id':','.join(batch)
             })
             out.extend(data.get('items', []))
-        except RuntimeError as e:
-            print(f'Batch endpoint not accessible ({e}); using videos.list fallback.',file=sys.stderr)
+        except RuntimeError:
+            print('Batch endpoint not accessible; using videos.list fallback.',file=sys.stderr)
             data=get(session,API+'/videos',{'key':key,'part':'statistics','id':','.join(batch)})
             out.extend(data.get('items', []))
     return out
@@ -133,21 +133,24 @@ def run(key, db, mode='both', max_terms=8):
             st=item.get('statistics',{})
             add_snapshot(db,row['id'],int(st.get('viewCount',0)),st.get('likeCount'),st.get('commentCount'))
         db.commit()
-    diag.event('YouTube', 'SCAN_DONE', f'Đã quét xong. Ghi nhận {newcount} ứng viên.', level='INFO')
     print(f'Finished: {newcount} candidates recorded, {len(refresh_ids)} tracked videos in scope.')
+    return newcount
 
 
 def main():
     p=argparse.ArgumentParser()
     p.add_argument('--mode',choices=['discover','refresh','both'],default='both')
     p.add_argument('--max-terms',type=int,default=8)
+    p.add_argument('--operation', help=argparse.SUPPRESS)
     args=p.parse_args()
+    if args.operation and re.fullmatch('[a-f0-9]{32}', args.operation):
+        diag.OP.set(args.operation)
     key=load_settings()['YOUTUBE_API_KEY']
     if not configured_youtube_key(key):
         diag.event('YouTube', 'API_NOT_CONFIGURED')
         raise SystemExit('Chưa có YouTube API key hợp lệ. Mở Cài đặt → YouTube API trong phần mềm để nhập và kiểm tra key.')
     db=connect();initialize(db)
-    run(key,db,args.mode,max(0,min(8,args.max_terms)))
+    count = run(key,db,args.mode,max(0,min(8,args.max_terms)))
     # Public API metadata/statistics may be retained only within the policy window.
     # Remove all YouTube records older than 30 days and their snapshots.
     cutoff=(datetime.now(timezone.utc)-timedelta(days=30)).isoformat(timespec='seconds')
@@ -155,6 +158,7 @@ def main():
     db.execute("DELETE FROM videos WHERE platform='youtube' AND discovered_at < ?", (cutoff,))
     db.commit()
     db.close()
+    diag.event('YouTube', 'SCAN_DONE', f'Quét xong. Ghi nhận {count} video phù hợp.', level='INFO')
 
 if __name__ == '__main__':
     with diag.monitor('youtube_collector'):

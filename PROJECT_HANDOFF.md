@@ -748,3 +748,12 @@ phân biệt reason, endpoint và vị trí lỗi. Không giới hạn ở 500 s
 dashboard.py, app_settings.py và youtube_collector.py bổ sung ngữ cảnh HTTP đã chọn lọc.
 Không phát lại yêu cầu nghiệp vụ. tests/test_diagnostics.py bổ sung ba test cho phân trang,
 giao diện và timeout của collector. Tổng cộng 53 test cục bộ. Chưa xác minh API thật.
+
+## Quét YouTube · 24/12/2026
+
+Trên nền d22b895 đã tái hiện UnicodeEncodeError khi stdout là CP1252 và collector in từ khóa
+tiếng Việt. youtube_collector.py giữ nguyên từ khóa gửi đi, in tiến độ ASCII và dùng search.list
+với part=snippet, chỉ lấy ID video. settings_page.py chạy Python UTF-8 và truyền ID tác vụ
+để diagnostics.py lọc đúng sự kiện của tiến trình con. Không hiển thị stderr thô.
+Đã kiểm thử mock trong tests/test_mvp.py và tests/test_diagnostics.py, 56/56 đạt cục bộ.
+Chưa xác nhận nguyên nhân trên máy người dùng hoặc thử key thật.

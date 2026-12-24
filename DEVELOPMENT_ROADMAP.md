@@ -229,3 +229,11 @@ Bạn là kỹ sư tiếp quản Viral Hunter AI. Repository: https://github.com
 - Khi PROJECT_HANDOFF.md khác mã nguồn, ưu tiên kiểm tra mã nguồn, test và cập nhật tài liệu; không che giấu chênh lệch.
 
 **Kết luận vận hành:** Bắt đầu bằng S1 Growth Tracker V1; mọi nâng cấp sau phải giúp chứng minh video/ý tưởng nào thực sự tăng follower. Hạn chế tối đa mã nguồn không cần thiết.
+
+
+## Nhật ký bổ sung: khởi động một nút (24/12/2026)
+
+- Yêu cầu phát sinh ngoài phạm vi S1: thêm `START_VIRAL_HUNTER.bat` và bootstrap Windows tự cài Python/phụ thuộc/ADB, dùng lại môi trường có sẵn và mở Streamlit.
+- Không thay đổi thứ tự hoặc trạng thái giai đoạn S0/S1. **S1 Growth Tracker V1 vẫn chưa triển khai** tại thời điểm ghi mục này.
+- Điều kiện kết thúc phần khởi động: CI Linux unit tests + PowerShell syntax check đạt; cần smoke test thực trên máy của người dùng trước khi xác nhận một lần nhấp chạy ổn định với USB/Android.
+- Giữ nguyên quy tắc **KHÔNG CODE THỪA**, không cài Ollama/mô hình lớn âm thầm và không tự cấp quyền cho điện thoại.

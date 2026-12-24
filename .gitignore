@@ -11,6 +11,8 @@ id_rsa*
 
 # Python, environments and build outputs
 .venv/
+.runtime/
+platform-tools/
 venv/
 __pycache__/
 *.py[cod]

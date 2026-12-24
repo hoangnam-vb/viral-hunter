@@ -34,7 +34,7 @@ st.set_page_config(page_title='Viral Hunter AI | Radar xu hướng', page_icon='
 st.markdown('''
 <style>
 .block-container {max-width: 1480px; padding-top: 1.45rem; padding-bottom: 2rem;}
-[data-testid="stSidebar"] {background: #EEF4F6;}
+[data-testid="stSidebar"] {background: #142438;}
 [data-testid="stMetric"] {border: 1px solid #DDE7ED; background: #FFFFFF;
     padding: 1rem 1.1rem; border-radius: 14px; min-height: 112px;}
 [data-testid="stMetricLabel"] {font-weight: 600; color: #53677A;}
@@ -49,6 +49,31 @@ div.stButton > button[kind="primary"] {font-weight: 700;}
 .vh-badge {display:inline-block; padding:.2rem .55rem; border-radius: 999px;
     color:#D2F2EA; border: 1px solid #5FA69C; font-size:.75rem; margin-bottom:.7rem;}
 .vh-section-note {color:#5A6D7D; font-size:.91rem; margin-bottom:.75rem;}
+
+[data-testid="stSidebar"] :is(h1,h2,h3,p,label,small) {color:#E2EAF4;}
+[data-testid="stSidebar"] [role="radiogroup"] {gap:.35rem;}
+[data-testid="stSidebar"] [role="radiogroup"] label {padding:.65rem .75rem; border-radius:8px;}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover {background:#253C51;}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {background:#21564F;}
+[data-testid="stSidebar"] button {background:#253C51; color:#FFFFFF; border-color:#476078;}
+[data-testid="stSidebar"] button p {color:#FFFFFF;}
+[data-testid="stSidebar"] hr {border-color:#35495E;}
+[data-testid="stMetric"] {box-shadow:0 2px 8px rgba(20,36,56,.05); border-radius:12px;}
+[data-testid="stMetricValue"] {font-variant-numeric:tabular-nums; font-weight:700;}
+[data-testid="stVerticalBlockBorderWrapper"] {border-radius:12px;}
+[data-testid="stDataFrame"] {border-radius:10px; overflow:hidden;}
+.stButton button, .stDownloadButton button, .stLinkButton a {border-radius:8px; min-height:2.65rem;}
+.stButton button:focus-visible, .stLinkButton a:focus-visible {outline:3px solid #159E91; outline-offset:2px;}
+[data-baseweb="tab-list"] {gap:1rem;}
+[data-baseweb="tab"] {font-weight:600; padding:.75rem .25rem;}
+.vh-brand {font-size:1.25rem; font-weight:800; letter-spacing:.025em; color:#FFFFFF;}
+.vh-brand-sub {font-size:.72rem; color:#A9BBCD; letter-spacing:.09em; margin-top:.35rem;}
+@media(max-width:768px) {
+    .block-container {padding:1rem .85rem 2rem;}
+    .vh-hero {padding:1.1rem;}
+    .vh-hero h1 {font-size:1.4rem;}
+    [data-testid="stMetric"] {min-height:90px; padding:.75rem;}
+}
 </style>
 ''', unsafe_allow_html=True)
 
@@ -77,6 +102,10 @@ def radar_page(db) -> None:
          'Săn tín hiệu tăng trưởng, chọn ý tưởng và duyệt quyền sử dụng trước khi sản xuất.',
          '01 / Khám phá')
 
+    top_left, top_right = st.columns([3, 1])
+    top_left.caption('KHÁM PHÁ / RADAR')
+    top_right.button('Mở cài đặt quét', use_container_width=True,
+                     on_click=lambda: st.session_state.update(navigation='⚙️ Cài đặt'))
     selected_summary = st.empty()
     table_tab, review_tab, ideas_tab, guide_tab = st.tabs(
         ['📊 Bảng xếp hạng', '🔎 Chi tiết & kiểm duyệt', '✨ Ý tưởng mới', 'ℹ️ Hướng dẫn'])
@@ -510,8 +539,7 @@ def android_page(db) -> None:
 load_settings()
 
 with st.sidebar:
-    st.markdown('### 📡 Viral Hunter AI')
-    st.caption('Bảng điều khiển · Việt Nam')
+    st.markdown('<div class="vh-brand">VIRAL HUNTER AI</div><div class="vh-brand-sub">TREND INTELLIGENCE · VIỆT NAM</div>', unsafe_allow_html=True)
     st.divider()
     page = st.radio('Điều hướng',
                     ['📈 Radar xu hướng', '📥 Nhập Facebook Reels',
@@ -520,8 +548,11 @@ with st.sidebar:
     st.divider()
     st.caption('**Quy trình:** Radar → Content Queue → Chuyển Android → Xác nhận đăng.')
     st.caption('Ứng dụng chạy trên máy của bạn; không tự đăng TikTok.')
-    st.caption('YouTube: ' + ('đã cấu hình key' if configured_youtube_key()
-                              else 'chưa cấu hình key'))
+    st.caption('KẾT NỐI HỆ THỐNG')
+    if configured_youtube_key():
+        st.success('YouTube · Đã cấu hình key')
+    else:
+        st.warning('YouTube · Chưa cấu hình key')
     if page != '⚙️ Cài đặt':
         st.button('⚙️ Mở cài đặt', use_container_width=True,
                   on_click=lambda: st.session_state.update(navigation='⚙️ Cài đặt'))

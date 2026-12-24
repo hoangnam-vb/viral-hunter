@@ -119,7 +119,7 @@ This workflow transfers files to `/sdcard/Movies/ViralHunter/`, creates a separa
 
 ## UI/UX refresh — Vietnamese dashboard
 
-The Streamlit dashboard has four clear sections in the sidebar: **Radar xu hướng**, **Nhập Facebook Reels**, **Phân tích TikTok**, and **Đăng qua Android**. The visual system uses a light, high-contrast teal/navy theme. Radar supports accent-insensitive Vietnamese search, platform, age, score, confidence and rights filters; a selectable ranking table; compact KPIs; CSV export; and a per-video editorial review form. After saving a review the page updates automatically.
+The Streamlit dashboard has five sections in the sidebar: **Radar xu hướng**, **Nhập Facebook Reels**, **Phân tích TikTok**, and **Đăng qua Android**. The visual system uses a light, high-contrast teal/navy theme. Radar supports accent-insensitive Vietnamese search, platform, age, score, confidence and rights filters; a selectable ranking table; compact KPIs; CSV export; and a per-video editorial review form. After saving a review the page updates automatically.
 
 - Open the dashboard with `run_dashboard.bat` on Windows after completing setup.
 - `ui_helpers.py` contains testable filtering, safe-link handling and TikTok analytics validation.
@@ -127,3 +127,17 @@ The Streamlit dashboard has four clear sections in the sidebar: **Radar xu hư�
 - The Android flow continues to require an explicit user action to publish inside TikTok on the phone.
 
 Run `python -m unittest discover -s tests -v` to check the dashboard helper logic. These are logic tests, not screenshots or tests on a physical Android handset.
+
+## Content Queue — from trend idea to Android publishing (MVP)
+
+The dashboard now includes **🎬 Content Queue** between Facebook import and TikTok analytics. The existing SQLite database is upgraded automatically on startup with a `content_queue` table; running `initialize()` again is safe and keeps existing rows.
+
+1. In **Radar xu hướng**, select a candidate, enter your **own new idea title** under *Thêm ý tưởng mới vào Content Queue*, and save. Only one queue item may reference the same source candidate. Alternatively add an independent idea from the **Content Queue** page.
+2. In **Content Queue**, edit the original idea title, series/topic, and caption. Change status from **Ý tưởng** (`idea`) to **Đang sản xuất** (`production`), then **Sẵn sàng** (`ready`) when your own or licensed MP4 is prepared. This step does not download or grant rights to source footage.
+3. In **Đăng qua Android**, optionally select a queue item in `ready` status. Choose your local MP4, confirm rights, and transfer it via USB/ADB. A **successful transfer** changes that queue entry to `transferred` and records the destination path. It does not post or touch TikTok's Publish button.
+4. Open TikTok on **your Android phone**, upload and publish manually. Return to **Content Queue**, select **Đã đăng (tự xác nhận)** (`posted`), paste the actual HTTPS TikTok video link, and save. The system validates the TikTok link format but **does not verify that TikTok published or indexed the video**.
+5. To see your progress, filter by status. The counts distinguish unpublished ideas from self-confirmed posts. TikTok follower performance is still loaded separately from your own CSV, not fetched or attributed automatically in this version.
+
+**Source retention:** YouTube reference rows may expire under data-retention rules. The queue keeps your independently written idea even when its source row is removed; its optional source link then disappears. Do not use a source reference as proof of reuse permission. The queue is a small extension of `core.py` and `dashboard.py`, with SQLite only; no new services, frameworks, or dependencies were added.
+
+**Test:** `python -m unittest discover -s tests -v` (16 tests including 5 queue tests, in this revision).

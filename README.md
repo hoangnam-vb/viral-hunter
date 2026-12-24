@@ -119,7 +119,7 @@ This workflow transfers files to `/sdcard/Movies/ViralHunter/`, creates a separa
 
 ## UI/UX refresh — Vietnamese dashboard
 
-The Streamlit dashboard has four clear sections in the sidebar: **Radar xu hướng**, **Nhập Facebook Reels**, **Phân tích TikTok**, and **Đăng qua Android**. The visual system uses a light, high-contrast teal/navy theme. Radar supports accent-insensitive Vietnamese search, platform, age, score, confidence and rights filters; a selectable ranking table; compact KPIs; CSV export; and a per-video editorial review form. After saving a review the page updates automatically.
+The Streamlit dashboard has five sections in the sidebar: **Radar xu hướng**, **Nhập Facebook Reels**, **Phân tích TikTok**, and **Đăng qua Android**. The visual system uses a light, high-contrast teal/navy theme. Radar supports accent-insensitive Vietnamese search, platform, age, score, confidence and rights filters; a selectable ranking table; compact KPIs; CSV export; and a per-video editorial review form. After saving a review the page updates automatically.
 
 - Open the dashboard with `run_dashboard.bat` on Windows after completing setup.
 - `ui_helpers.py` contains testable filtering, safe-link handling and TikTok analytics validation.

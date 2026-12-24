@@ -26,6 +26,7 @@
 - Đã có: quét YouTube thông qua API chính thức; nhập Facebook Reels qua CSV; SQLite videos/snapshots; Viral Score; Radar UI Streamlit; đối chiếu TikTok bằng tìm kiếm và ghi nhận thủ công; Content Queue (ý tưởng → sản xuất → sẵn sàng → chuyển Android → người dùng xác nhận đã đăng); AI gợi ý nội dung gốc từ metadata qua Ollama; chuyển MP4 hợp lệ sang Android qua ADB; nhập TikTok Analytics CSV ở màn hình riêng; hướng dẫn bàn giao.
 - Chưa có: liên kết từng video Content Queue với thống kê follower theo các lần đo; Growth Analytics đầy đủ; AI Follow Score được kiểm nghiệm; pipeline tự thu thập mọi Facebook/TikTok; xác minh TikTok đã xuất bản qua API; tự động bấm Đăng TikTok.
 - Mốc đã kiểm tra trước đó: 16 bài unittest và CI vượt qua ở bản Content Queue. Không được nói đã thử trực tiếp trên máy Windows hoặc điện thoại người dùng nếu chưa có bằng chứng.
+- Cập nhật ngoài S1 ngày 24/12/2026: một nút khởi động; sau đó bổ sung màn hình Cài đặt cho kết nối hiện có và chia tab các màn hình dài. Xem nhật ký dưới đây để phân biệt thay đổi mã với kết quả kiểm thử/merge.
 - Điện thoại: người dùng muốn đăng TikTok trực tiếp bằng điện thoại Android của mình (đã mô tả là Real Mi/Redmi Note 13); máy tính chỉ chuẩn bị/chuyển file. Phải nhận diện model bằng ADB, không giả định chắc chắn.
 - Repository là PUBLIC: TUYỆT ĐỐI không commit API key, token, .env, database cá nhân, video có bản quyền, caption riêng tư, log cá nhân hay thông tin nhạy cảm.
 
@@ -213,6 +214,7 @@ Thêm một dòng thực tế sau mỗi phiên/PR vào bảng bên dưới. Khô
 | Ngày thực tế | Giai đoạn | Trạng thái | PR/commit | Kiểm thử / bằng chứng | Việc còn lại hoặc chặn |
 |---|---|---|---|---|---|
 | 24/12/2026 | Lập kế hoạch phát triển | TÀI LIỆU ĐƯỢC LẬP | Sẽ ghi commit tài liệu khi gộp | Đối chiếu main + PROJECT_HANDOFF.md | Chưa triển khai S0/S1 trong phiên lập kế hoạch này |
+| 24/12/2026 | Cài đặt API và chia tab (ngoài S1) | ĐANG LÀM | Nhánh `feat/settings-tabs` | 38 tests đạt tại môi trường Linux Python 3.12, gồm 4 Streamlit AppTest; compileall và diff check đạt. Chờ CI GitHub trước khi gộp. | Chưa kiểm thử Windows/Android thật; S1 chưa bắt đầu |
 
 Sau khi bắt đầu một giai đoạn, cập nhật cả cột **Trạng thái** ở bảng LỊCH TỔNG THỂ. Sau khi merge, ghi PR + commit thực tế. Nếu S1 hoàn thành muộn, cập nhật mốc các giai đoạn phụ thuộc một cách minh bạch.
 
@@ -237,3 +239,11 @@ Bạn là kỹ sư tiếp quản Viral Hunter AI. Repository: https://github.com
 - Không thay đổi thứ tự hoặc trạng thái giai đoạn S0/S1. **S1 Growth Tracker V1 vẫn chưa triển khai** tại thời điểm ghi mục này.
 - Điều kiện kết thúc phần khởi động: CI Linux unit tests + PowerShell syntax check đạt; cần smoke test thực trên máy của người dùng trước khi xác nhận một lần nhấp chạy ổn định với USB/Android.
 - Giữ nguyên quy tắc **KHÔNG CODE THỪA**, không cài Ollama/mô hình lớn âm thầm và không tự cấp quyền cho điện thoại.
+
+## Nhật ký bổ sung: cài đặt trong phần mềm và chia tab (24/12/2026)
+
+- Yêu cầu riêng của chủ dự án: nhập các API key/cấu hình kết nối ngay trong phần mềm, có hướng dẫn chi tiết và chia tab các màn hình dài.
+- `Cài đặt` gồm YouTube API, AI Ollama, Android / ADB, Facebook & TikTok. YouTube có lưu/thay/xóa key và kiểm tra kết nối; Ollama có URL/model và kiểm tra model; ADB có đường dẫn tùy chọn. Facebook/TikTok hiện dùng CSV/thao tác thủ công, không thêm token cho API chưa tích hợp.
+- `app_settings.py` lưu vào `.env` cục bộ, bảo toàn `DB_PATH`/trường khác và áp dụng cấu hình đang chạy. Key không điền sẵn vào UI, thông báo kết nối không lộ key; `.env` bị bỏ qua bởi Git nhưng không mã hóa. `settings_page.py` giữ hướng dẫn và liên kết chính thức.
+- Sáu màn hình của dashboard được chia tab theo công việc; không thêm dependency, schema hay dịch vụ mới. Các luồng Content Queue và chuyển Android vẫn giữ ý nghĩa `transferred` khác `posted`.
+- Bằng chứng test/PR/CI được cập nhật ở bảng nhật ký sau khi chạy; chưa xác nhận cài đặt thực tế Windows, API key của người dùng, Ollama của người dùng hoặc điện thoại Android thật. **S1 Growth Tracker V1 vẫn CHƯA BẮT ĐẦU**.

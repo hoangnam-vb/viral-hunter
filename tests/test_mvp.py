@@ -1,9 +1,12 @@
 import sqlite3
 import unittest
 from datetime import datetime, timedelta, timezone
+from unittest.mock import Mock, patch
+
+import requests
 from core import initialize, upsert_video, add_snapshot, update_review
 from scoring import compute_cards
-from youtube_collector import duration_seconds
+from youtube_collector import duration_seconds, get, main
 from import_reels import import_rows
 
 
@@ -20,6 +23,31 @@ class TestMvp(unittest.TestCase):
         self.assertEqual(duration_seconds('PT2M30S'), 150)
         self.assertEqual(duration_seconds('PT1H2M3S'),3723)
         self.assertIsNone(duration_seconds('invalid'))
+
+    def test_youtube_request_errors_do_not_expose_key(self):
+        key = 'test-youtube-key-0123456789'
+        session = Mock()
+        session.get.side_effect = requests.ConnectionError('URL?key=' + key)
+        with self.assertRaises(RuntimeError) as error:
+            get(session, 'https://www.googleapis.com/youtube/v3/videos', {'key': key})
+        self.assertNotIn(key, str(error.exception))
+        self.assertTrue(error.exception.__suppress_context__)
+        session.get.side_effect = None
+        session.get.return_value.status_code = 403
+        session.get.return_value.json.return_value = {
+            'error': {'message': key, 'errors': [{'reason': 'quotaExceeded'}]}}
+        with self.assertRaises(RuntimeError) as error:
+            get(session, 'https://www.googleapis.com/youtube/v3/videos', {'key': key})
+        self.assertIn('quota', str(error.exception))
+        self.assertNotIn(key, str(error.exception))
+
+    def test_scan_after_key_deletion_stops_before_connecting(self):
+        with patch('sys.argv', ['youtube_collector.py']), \
+             patch('youtube_collector.load_settings', return_value={'YOUTUBE_API_KEY': ''}), \
+             patch('youtube_collector.connect') as connect:
+            with self.assertRaisesRegex(SystemExit, 'Cài đặt'):
+                main()
+            connect.assert_not_called()
 
     def test_facebook_manual_import(self):
         now=datetime.now(timezone.utc)

@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 import argparse
-import os
 import re
 import sys
 from datetime import datetime, timedelta, timezone
 import requests
+from app_settings import configured_youtube_key, load_settings, youtube_error_message
 from core import connect, initialize, upsert_video, add_snapshot
 
 API = 'https://www.googleapis.com/youtube/v3'
@@ -19,12 +19,16 @@ QUERIES = [
 
 
 def get(session, url, params):
-    resp = session.get(url, params=params, timeout=25)
-    if not resp.ok:
-        try: message = resp.json()['error'].get('message', resp.text[:300])
-        except (ValueError, KeyError): message = resp.text[:300]
-        raise RuntimeError(f'YouTube API HTTP {resp.status_code}: {message}')
-    return resp.json()
+    try:
+        resp = session.get(url, params=params, timeout=25, allow_redirects=False)
+    except requests.RequestException:
+        raise RuntimeError('Không kết nối được YouTube. Kiểm tra mạng rồi thử lại.') from None
+    if resp.status_code != 200:
+        raise RuntimeError(youtube_error_message(resp))
+    try:
+        return resp.json()
+    except ValueError:
+        raise RuntimeError('YouTube trả dữ liệu không hợp lệ. Vui lòng thử lại.') from None
 
 
 def duration_seconds(value):
@@ -126,9 +130,9 @@ def main():
     p.add_argument('--mode',choices=['discover','refresh','both'],default='both')
     p.add_argument('--max-terms',type=int,default=8)
     args=p.parse_args()
-    key=os.getenv('YOUTUBE_API_KEY','').strip()
-    if not key:
-        raise SystemExit('Missing YOUTUBE_API_KEY in .env. See README.md')
+    key=load_settings()['YOUTUBE_API_KEY']
+    if not configured_youtube_key(key):
+        raise SystemExit('Chưa có YouTube API key hợp lệ. Mở Cài đặt → YouTube API trong phần mềm để nhập và kiểm tra key.')
     db=connect();initialize(db)
     run(key,db,args.mode,max(0,min(8,args.max_terms)))
     # Public API metadata/statistics may be retained only within the policy window.

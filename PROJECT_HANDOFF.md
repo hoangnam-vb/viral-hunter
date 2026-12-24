@@ -1,9 +1,9 @@
 # VIRAL HUNTER AI — TÀI LIỆU BÀN GIAO DỰ ÁN CHO AI / LẬP TRÌNH VIÊN
 
-**Phiên bản tài liệu:** 1.0 — 24/12/2026 (Asia/Bangkok / Việt Nam, UTC+7)  
+**Phiên bản tài liệu:** cập nhật 24/12/2026 (giờ Việt Nam, UTC+7)
 **Repository chính:** https://github.com/hoangnam-vb/viral-hunter  
 **Nhánh phát hành:** main  
-**Phiên bản mã nguồn được đối chiếu khi soạn:** commit `ddfd3543fbc5435a64c590e93402e6d7e9596b2c`  
+**Mốc main làm nền cho cập nhật cài đặt/tab:** commit `dc76d46e9c989714c0e788e75e45fe14ebb256a7`; bằng chứng PR/kiểm thử của thay đổi tiếp theo ghi trong DEVELOPMENT_ROADMAP.md.
 **Nền tảng:** Windows 10/11 + Python 3.11–3.13 + Streamlit + SQLite + điện thoại Android kết nối USB/ADB.  
 **Mục tiêu:** Tài liệu tự chứa để bàn giao cho ChatGPT, Claude, Claude Code, các AI lập trình khác hoặc người bảo trì mới.
 
@@ -48,7 +48,8 @@ Bạn là kỹ sư bảo trì và phát triển **Viral Hunter AI**. Chủ dự 
 | Quét YouTube qua API chính thức | Có mã nguồn; cần API key thật và mạng khi chạy | youtube_collector.py |
 | Lưu video, nhiều mốc thống kê, review | Có SQLite | core.py |
 | Tính viral score và confidence | Có thuật toán minh bạch, heuristic | scoring.py |
-| UI dashboard tiếng Việt | Có Streamlit 5 màn hình | dashboard.py, ui_helpers.py |
+| UI dashboard tiếng Việt | Streamlit 6 màn hình, chia tab theo công việc | dashboard.py, ui_helpers.py |
+| Cài đặt kết nối trong phần mềm | YouTube key; URL/model Ollama; đường dẫn ADB; hướng dẫn chính thức và kiểm tra kết nối | settings_page.py, app_settings.py |
 | Facebook Reels | **Nhập CSV được phép**, chưa có quét toàn Facebook | import_reels.py |
 | Kiểm tra trùng TikTok | Nút tìm kiếm và **ghi thủ công** kết quả; chưa có so khớp toàn nền tảng | dashboard.py, core.py |
 | AI tạo ý tưởng | Tùy chọn Ollama cục bộ, chỉ đọc metadata | ai_ideas.py |
@@ -57,7 +58,7 @@ Bạn là kỹ sư bảo trì và phát triển **Viral Hunter AI**. Chủ dự 
 | Đăng TikTok tự động | **CHƯA CÓ**; người dùng tự nhấn Đăng trên điện thoại | — |
 | Máy Redmi Note 13 thực tế | Chưa có bằng chứng thử nghiệm trực tiếp thiết bị chủ dự án | cần test vật lý |
 | CI | GitHub Actions kiểm thử + compile | .github/workflows/tests.yml |
-| Test hiện có | 11 bài unittest ở thời điểm bàn giao; CI trước đó thành công | tests/ |
+| Test hiện có | Bộ unittest và kiểm thử giao diện tương ứng; xem kết quả thực tế của PR/CI hiện hành | tests/, DEVELOPMENT_ROADMAP.md |
 | Đánh giá UI trực quan trên Windows | Chưa xác nhận bằng thử nghiệm màn hình thực tế | cần smoke test |
 
 **Chú ý:** Có thể tên điện thoại người dùng viết là “real mi note 13”; phần mềm không mặc định tên model, đọc model thực tế bằng ADB. Không cam kết tương thích cho đến khi cắm và test.
@@ -92,7 +93,9 @@ Facebook CSV ---------> import_reels.py -----------+--> core.py / SQLite
 
 | File | Trách nhiệm duy nhất / nơi chỉnh sửa |
 |---|---|
-| **dashboard.py** | Giao diện Streamlit, luồng điều hướng, nút, upload, hiển thị; các trang radar_page(), reels_page(), performance_page(), android_page(). |
+| **dashboard.py** | Điều hướng 6 màn hình, các tab Radar/Facebook/Content Queue/TikTok/Android và lời gọi trang Cài đặt. |
+| **settings_page.py** | Form cấu hình YouTube/Ollama/ADB, trạng thái và nút kiểm tra; hướng dẫn lấy key/cài dịch vụ bằng liên kết chính thức. |
+| **app_settings.py** | Đọc/lưu cấu hình cục bộ, xác minh đầu vào, kiểm tra YouTube/Ollama theo yêu cầu; không ghi key vào thông báo lỗi. |
 | **ui_helpers.py** | Các hàm thuần lọc, chuyển dữ liệu hiển thị, tổng hợp KPI, kiểm tra URL và báo cáo hiệu suất. |
 | **core.py** | Kết nối SQLite, tạo bảng, chuẩn hóa thời gian, upsert video, lưu snapshot, cập nhật kiểm duyệt. |
 | **youtube_collector.py** | Danh sách từ khóa, gọi API YouTube, khám phá video, cập nhật thống kê, dọn dữ liệu cũ. |
@@ -103,15 +106,18 @@ Facebook CSV ---------> import_reels.py -----------+--> core.py / SQLite
 | **.streamlit/config.toml** | Bảng màu Streamlit, giới hạn upload. |
 | **.env.example** | Tên biến cấu hình mẫu, **không** có khóa thật. |
 | **requirements.txt** | 4 phụ thuộc Python trực tiếp. Không thêm package chỉ để dùng một tiện ích có thể viết bằng stdlib. |
-| **setup_windows.bat** | Tạo .venv, cài requirements, tạo .env từ mẫu nếu chưa có, khởi tạo database. |
+| **START_VIRAL_HUNTER.bat**, **bootstrap_windows.ps1** | Điểm vào một nút; chuẩn bị Python/phụ thuộc/ADB, tạo .env nếu thiếu và chạy Streamlit. |
+| **setup_windows.bat** | Launcher tương thích, chuyển tiếp đến START_VIRAL_HUNTER.bat. |
 | **run_scan.bat** | Chạy thu thập cả khám phá/cập nhật, ghi lỗi vào scan.log. |
-| **run_dashboard.bat** | Mở Streamlit trên localhost 127.0.0.1. |
+| **run_dashboard.bat** | Launcher tương thích, chuyển tiếp đến điểm vào một nút. |
 | **check_android.bat** | Kiểm tra thiết bị Android kết nối qua ADB. |
 | **.gitignore** | Chặn bí mật, database, video, log, file cá nhân, build artifacts khỏi Git. |
-| **.github/workflows/tests.yml** | CI Python 3.11: cài dependencies, unittest, compileall. |
+| **.github/workflows/tests.yml** | CI Python 3.11/3.13: dependencies, unittest, compileall; kiểm tra cú pháp PowerShell bằng pwsh trên Ubuntu. |
 | **tests/test_mvp.py** | Đơn vị: ISO-8601 duration, nhập FB, tăng trưởng + quyền. |
 | **tests/test_android_publisher.py** | Đơn vị: trạng thái ADB, quyền dùng media, chuyển bằng ADB mock. |
 | **tests/test_ui_helpers.py** | Đơn vị: lọc không dấu, bảng hiển thị, URL an toàn, chỉ số follower, CSV lỗi. |
+| **tests/test_app_settings.py** | Lưu cấu hình, bảo toàn trường cũ, kiểm tra kết nối có mock, không lộ key trong thông báo. |
+| **tests/test_dashboard.py** | Streamlit AppTest: điều hướng, lưu/xóa key, áp dụng Ollama và thao tác Radar → Content Queue. |
 | **README.md** | Hướng dẫn cơ bản đã có; file này là **bản bàn giao chi tiết**. |
 
 **Quy tắc vị trí code:** sửa thuật toán ở scoring.py; không chép công thức sang dashboard.py. Sửa kiểm tra CSV TikTok ở ui_helpers.py; không viết lại trong dashboard.py. Sửa cơ sở dữ liệu ở core.py; không tạo sqlite connection ở từng trang. Sửa ADB ở android_publisher.py; không gọi subprocess ADB thẳng từ Streamlit.
@@ -252,7 +258,7 @@ core.update_review() chỉ chấp nhận enum hợp lệ, follow_fit trong 1..5 
 
 ## 10. Giao diện UI/UX — hướng dẫn từng màn hình
 
-**Công nghệ:** Streamlit, đang có năm trang trong sidebar. Không có frontend React, không có REST backend.
+**Công nghệ:** Streamlit, sáu trang trong sidebar: Radar xu hướng, Nhập Facebook Reels, Content Queue, Phân tích TikTok, Đăng qua Android và Cài đặt. Các màn hình dài được chia tab; không có frontend React hoặc REST backend riêng.
 
 ### 10.1 Radar xu hướng — radar_page(db)
 
@@ -262,10 +268,11 @@ core.update_review() chỉ chấp nhận enum hợp lệ, follow_fit trong 1..5 
 - Chi tiết video: mở YouTube/Facebook qua URL đã kiểm tra, mở tìm kiếm tiêu đề TikTok; nếu Ollama có sẵn có nút tạo **ý tưởng mới**.
 - Form kiểm duyệt: rights_status, rights_evidence, follow_fit, tiktok_status, tiktok_match_url, topic, notes; nhấn lưu gọi core.update_review() rồi st.rerun().
 - Tải CSV xếp hạng đang hiển thị, không bịa hoặc thêm dữ liệu.
+- Các tab: **Bảng xếp hạng**, **Chi tiết & kiểm duyệt**, **Ý tưởng mới**, **Hướng dẫn**. Chọn video ở Bảng xếp hạng trước; các tab chi tiết và ý tưởng dùng cùng video đang chọn.
 
 ### 10.2 Nhập Facebook — reels_page(db)
 
-Có hướng dẫn nguồn hợp lệ, nút tải CSV mẫu, file uploader, báo số hàng thành công và tối đa 12 lỗi ví dụ. Không tự quét Facebook.
+Tab **Nhập CSV** chứa uploader và kết quả nhập; tab **Hướng dẫn & CSV mẫu** chứa hướng dẫn và mẫu tải về. Báo số hàng thành công và tối đa 12 lỗi ví dụ. Facebook hiện không cần key vì chỉ nhập CSV, không tự quét nền tảng.
 
 ### 10.3 Hiệu quả TikTok — performance_page()
 
@@ -281,13 +288,29 @@ follows_per_1000_views = 1000 * new_follows / views
 ~~~
 Với views=0, kết quả hiển thị 0 để tránh chia 0; không diễn giải là tỷ lệ thật. Báo theo từng video, gộp theo topic và tổng KPI; có biểu đồ. CSV hiện chỉ tồn tại trong phiên làm việc Streamlit, không lưu vào SQLite.
 
+Các tab: **Nhập CSV & hướng dẫn**, **Theo chủ đề**, **Từng video**. Chưa tích hợp API tài khoản TikTok; không yêu cầu token TikTok.
+
 ### 10.4 Xuất qua Android — android_page()
 
-Giao diện chỉ dẫn ba bước: kết nối ADB, chọn MP4 hợp lệ và caption, kiểm tra quyền, nhấn chuyển. Hiển thị kết quả kết nối điện thoại hoặc lỗi dễ hiểu; không tự nhấn Post. Mở TikTok bằng nút riêng.
+Ba tab: **Kết nối**, **Chuyển video**, **Sau khi chuyển**. Nút kiểm tra điện thoại nằm ở tab Kết nối; tab Chuyển video chứa lựa chọn queue, MP4, caption và quyền. ADB chỉ được gọi khi người dùng yêu cầu kiểm tra/chuyển/mở TikTok. Tab cuối giải thích bước tự đăng và ghi nhận URL. Không tự nhấn Post; đường dẫn ADB tùy chọn nằm tại **Cài đặt → Android / ADB**.
 
-### 10.5 File UI liên quan
+### 10.5 Content Queue — queue_page(db)
 
-- **dashboard.py:** điều phối Streamlit; hero() và safe_source_button(), bốn hàm trang, sidebar.
+Ba tab: **Danh sách**, **Chi tiết & tiến độ**, **Thêm ý tưởng**. Chọn mục trong Danh sách để sửa ở tab Chi tiết & tiến độ; khi chưa có mục vẫn tạo được ý tưởng độc lập ở tab Thêm ý tưởng. Chi tiết schema và chuyển trạng thái tại mục 24.
+
+### 10.6 Cài đặt — render_settings_page()
+
+- **YouTube API:** nhập key qua ô ẩn ký tự, lưu/thay key, xóa key trên máy, kiểm tra key đã lưu bằng yêu cầu API thật khi người dùng bấm nút. Có hướng dẫn từng bước lấy key Google Cloud và liên kết chính thức. Lưu key chưa chứng minh kết nối thành công.
+- **AI Ollama:** lưu URL `/api/generate` và tên model; kiểm tra `/api/tags` để xác nhận máy chủ và model. Ollama local không cần API key; không tự tải model hay tạo nội dung khi kiểm tra.
+- **Android / ADB:** lưu đường dẫn đầy đủ tới adb.exe, hoặc để trống để tự tìm. Có hướng dẫn kết nối USB; không cần API key.
+- **Facebook & TikTok:** giải thích luồng CSV/thủ công hiện có; không tạo ô token cho API chưa tích hợp. Chưa tích hợp nhà cung cấp AI cloud.
+
+`app_settings.save_settings()` chỉ thay những trường được yêu cầu, bảo toàn `DB_PATH` và các trường riêng khác; ghi tệp tạm rồi thay `.env` và cập nhật cấu hình đang chạy khi lưu thành công. `.env` bị Git bỏ qua nhưng **không được mã hóa**. Key đã lưu không được điền lại vào input; bỏ trống giữ key cũ, nút xóa chỉ xóa trên máy, không thu hồi tại Google. Thông báo lỗi kết nối không xuất key, URL truy vấn hoặc nguyên văn phản hồi dịch vụ. Không cần chỉnh `.env` thủ công để cấu hình các kết nối này.
+
+### 10.7 File UI liên quan
+
+- **dashboard.py:** điều phối Streamlit; hero(), safe_source_button(), năm hàm trang, sidebar và lời gọi trang Cài đặt.
+- **settings_page.py**, **app_settings.py:** giao diện/hướng dẫn và logic cài đặt kết nối.
 - **ui_helpers.py:** normalized_search(), filter_candidates(), candidate_rows(), summary_counts(), validated_link(), performance_report().
 - **.streamlit/config.toml:** nền sáng, primaryColor #0C8177, background #F7FAFC, maxUploadSize=200 (MB).
 
@@ -331,10 +354,10 @@ Giao diện chỉ dẫn ba bước: kết nối ADB, chọn MP4 hợp lệ và c
 
 ### 12.1 Chuẩn bị
 
-- Windows 10/11; Python 3.11–3.13 (khi cài có Python Launcher để dùng lệnh py -3).
-- Git cho Windows: https://git-scm.com/download/win.
-- YouTube Data API v3 key do chính bạn tạo; cần bật API trong Google Cloud.
-- Nếu dùng Android: Android SDK Platform Tools chính thức (adb.exe).
+- Windows 10/11 64-bit (x64/ARM64), Internet lần cài đầu và thư mục giải nén có quyền ghi.
+- Điểm vào một nút tự chuẩn bị Python/phụ thuộc/Android Platform Tools; không cần cài chúng thủ công.
+- Có thể tải ZIP GitHub; Git cho Windows chỉ cần nếu dùng lệnh clone/pull.
+- YouTube Data API v3 key do chính bạn tạo, nhập ở **Cài đặt → YouTube API**; hướng dẫn bật API/lấy key nằm trong phần mềm.
 - Nếu cần AI cục bộ: Ollama + model Qwen3 4B; đây là **tùy chọn**.
 
 ### 12.2 Lấy dự án về
@@ -347,34 +370,21 @@ git status
 
 Nhánh chuẩn là **main**. Đừng chép API key vào README hay gửi key cho AI. GitHub hiện là repository **công khai**, mọi file commit có thể được đọc bởi người khác.
 
-### 12.3 Cài môi trường
+### 12.3 Cài môi trường và cấu hình kết nối
 
-Chạy **setup_windows.bat** hoặc thao tác thủ công:
+1. Giải nén dự án, nhấp đúp **START_VIRAL_HUNTER.bat**, giữ cửa sổ console mở. Chi tiết bootstrap ở mục 26.
+2. Trong sidebar chọn **Cài đặt → YouTube API**, làm theo hướng dẫn Google Cloud, nhập key rồi **Lưu key YouTube → Kiểm tra YouTube**.
+3. Nếu dùng AI, mở tab **AI Ollama**, lưu URL/model sau khi cài Ollama và tải model (mục 13).
+4. Nếu dùng ADB từ vị trí khác, mở tab **Android / ADB** và lưu đường dẫn; thông thường để trống.
 
-~~~powershell
-py -3 -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env
-~~~
-
-Chỉnh file **.env** trên máy (file này bị .gitignore chặn):
-
-~~~dotenv
-YOUTUBE_API_KEY=DIEN_API_KEY_RIENG_CUA_BAN
-DB_PATH=viral_hunter.db
-OLLAMA_MODEL=qwen3:4b
-OLLAMA_URL=http://localhost:11434/api/generate
-# ADB_PATH=C:\platform-tools\adb.exe
-~~~
-
-Đừng copy nguyên dòng API key mẫu vào bản thật rồi tưởng đã kết nối. Trước khi bắt đầu, xác nhận mạng, quota và quyền truy cập API.
+Không chỉnh tệp thủ công cho các thiết lập này. `.env.example` có key rỗng và giá trị mặc định; launcher tạo `.env` khi chưa có, không ghi đè key cũ. `.env` nằm trên máy, không mã hóa và không được commit. **Đã lưu** khác với **kiểm tra kết nối thành công**.
 
 ### 12.4 Chạy thu thập và giao diện
 
-- Chạy **run_scan.bat** lần đầu; xem **scan.log** để biết kết quả và lỗi.
+- Sau khi lưu/kiểm tra YouTube key trong Cài đặt, chạy **run_scan.bat** lần đầu; xem **scan.log** để biết kết quả và lỗi.
 - Chạy lại sau >=30 phút để có 2 mốc đủ điều kiện tối thiểu; khuyến nghị chu kỳ 3 giờ.
 - Chạy **run_dashboard.bat** và mở **http://127.0.0.1:8501** trên chính máy.
-- Nếu chưa có kết quả Radar: kiểm tra thời gian lọc, điểm lọc, API, .env và scan.log.
+- Nếu chưa có kết quả Radar: kiểm tra thời gian lọc, điểm lọc, **Cài đặt → YouTube API** và scan.log.
 
 ### 12.5 Tự động theo lịch
 
@@ -384,7 +394,7 @@ Windows **Task Scheduler** → Create Task → Trigger lặp mỗi 3 giờ → A
 
 ### 12.6 Kiểm tra điện thoại Android
 
-- Cài Android Platform Tools: https://developer.android.com/tools/releases/platform-tools.
+- Launcher đã chuẩn bị Android Platform Tools từ nguồn chính thức: https://developer.android.com/tools/releases/platform-tools. Đổi đường dẫn ở **Cài đặt → Android / ADB** nếu cần.
 - Bật Developer options và USB debugging trên điện thoại, kết nối bằng cáp hỗ trợ dữ liệu, chấp nhận khóa RSA của máy tính được tin cậy.
 - Chạy **check_android.bat**. Nếu thấy trạng thái unauthorized, kiểm tra màn hình điện thoại.
 - Nếu dùng nhiều thiết bị, CLI cho phép **--serial**.
@@ -401,7 +411,7 @@ ollama pull qwen3:4b
 ollama serve
 ~~~
 
-Nếu Ollama đã chạy dạng dịch vụ, không mở thêm tiến trình serve. Đổi model trong .env, không hardcode vào dashboard.
+Nếu Ollama đã chạy dạng dịch vụ, không mở thêm tiến trình serve. Đổi model/URL tại **Cài đặt → AI Ollama**, lưu rồi bấm **Kiểm tra Ollama đã lưu**. Ollama local không cần API key; kiểm tra chỉ đọc danh sách model, không tải model hoặc tạo nội dung. Hướng dẫn chính thức: https://docs.ollama.com/windows và https://docs.ollama.com/api/authentication.
 
 ## 14. Quy trình GitHub để phát triển an toàn
 
@@ -434,15 +444,19 @@ git push -u origin feat/ten-thay-doi-ngan
 
 Tạo Pull Request → xem diff → CI xanh → review rủi ro → merge vào main. Nếu chủ dự án yêu cầu gộp, có thể gộp khi kiểm thử đạt; nếu chưa xác minh môi trường thực tế, phải nói rõ phần nào chưa test. Không force push main. Không đổi visibility repo hoặc xóa lịch sử không có yêu cầu rõ ràng.
 
-**GitHub Actions hiện có:** trigger push và pull_request; Python 3.11; pip install requirements; unittest discover; compileall. Với sửa UI, CI xanh **không thay thế** thử nghiệm trình duyệt Streamlit và thiết bị Android thật.
+**GitHub Actions hiện có:** trigger push và pull_request; Python 3.11/3.13; pip install requirements; unittest discover; compileall; kiểm tra cú pháp PowerShell bằng pwsh trên Ubuntu. Với sửa UI, CI xanh **không thay thế** thử nghiệm trình duyệt Streamlit và thiết bị Android thật.
 
 ## 15. Kiểm thử cần duy trì
 
-**Các file test hiện có (11 trường hợp tại thời điểm viết):**
+**Các nhóm test cần duy trì (số lượng/kết quả xem PR và CI hiện hành):**
 
 - tests/test_mvp.py: parse duration YouTube; Facebook import; snapshots/tăng trưởng/quyền.
 - tests/test_android_publisher.py: parse trạng thái ADB; gate quyền; đẩy file với ADB mock (không dùng máy thật).
 - tests/test_ui_helpers.py: tìm không dấu và lọc; bảng/số lượng; URL an toàn; báo cáo follower và chia 0; lỗi CSV.
+- tests/test_content_queue.py: chuyển trạng thái, URL TikTok, quyền và bảo toàn ý tưởng khi nguồn bị xóa.
+- tests/test_one_click.py: nguồn tải/cấu hình bootstrap và launcher tương thích; không thực sự cài Windows.
+- tests/test_app_settings.py: lưu/thay/xóa cấu hình, giữ nguyên trường không liên quan, lỗi ghi tệp, mock kết nối YouTube/Ollama và thông báo không lộ key.
+- tests/test_dashboard.py: thao tác thực trên form bằng Streamlit AppTest với database/cấu hình tạm; không gọi dịch vụ hoặc điện thoại thật.
 
 **Bất biến tối thiểu phải kiểm thử khi chỉnh code:**
 
@@ -485,6 +499,7 @@ Tạo Pull Request → xem diff → CI xanh → review rủi ro → merge vào m
 | Đổi điểm viral/trọng số | scoring.compute_cards() | tests/test_mvp.py và test scoring mới |
 | Thêm bộ lọc Radar | ui_helpers.filter_candidates() + một widget trong radar_page() | tests/test_ui_helpers.py |
 | Đổi màu/giao diện | .streamlit/config.toml, CSS tĩnh trong dashboard.py | chạy Streamlit trên Windows |
+| Sửa cấu hình/key/hướng dẫn kết nối | settings_page.py và app_settings.py | tests/test_app_settings.py và kiểm thử form |
 | Hiện thêm cột bảng | ui_helpers.candidate_rows() + column_config của radar_page() | tests/test_ui_helpers.py |
 | Thêm trường kiểm duyệt | core.py và form radar_page() | migration + test core |
 | Thêm loại dữ liệu Facebook | import_reels.py | tests/test_mvp.py |
@@ -493,7 +508,7 @@ Tạo Pull Request → xem diff → CI xanh → review rủi ro → merge vào m
 | Đổi thư mục lưu video trên Android | REMOTE_ROOT trong android_publisher.py | tests/test_android_publisher.py |
 | Sửa lỗi nhận diện thiết bị | parse_devices(), connected_device(), find_adb() | mock ADB, test máy thật |
 | Sửa log video đã chuyển | stage_video() | test log, đảm bảo NOT_published |
-| Sửa lệnh cài Windows | setup_windows.bat | Windows smoke test |
+| Sửa lệnh cài Windows | START_VIRAL_HUNTER.bat, bootstrap_windows.ps1 | tests/test_one_click.py, Windows smoke test |
 | Sửa GitHub CI | .github/workflows/tests.yml | một PR chạy xanh |
 | Thêm tài liệu/đổi hành vi | PROJECT_HANDOFF.md và README.md khi cần | kiểm tra link và lệnh |
 
@@ -503,7 +518,7 @@ Tạo Pull Request → xem diff → CI xanh → review rủi ro → merge vào m
 
 **B. Ít file đúng chức năng:** chỉ tách module mới khi module có trách nhiệm độc lập, có ít nhất một caller thực tế hoặc cần kiểm thử riêng. Không tạo hàng loạt files utils.py, helpers2.py, manager.py, service.py vô nghĩa.
 
-**C. Đủ tham số để cấu hình, không hardcode bí mật:** khóa/API URL vào .env nếu là setting theo môi trường; giá trị sản phẩm đặc thù có thể đặt thành hằng số trong module liên quan. Không biến mọi giá trị thành config nếu chỉ dùng một chỗ.
+**C. Đủ tham số để cấu hình, không hardcode bí mật:** khóa/API URL đang dùng được người dùng nhập tại Cài đặt; app_settings.py lưu cục bộ vào .env. Không tạo ô key cho dịch vụ chưa tích hợp. Giá trị sản phẩm đặc thù có thể đặt thành hằng số trong module liên quan; không biến mọi giá trị thành config nếu chỉ dùng một chỗ.
 
 **D. Code thay đổi nhỏ:** sửa hành vi tại module sở hữu; tránh đụng 10 file nếu một hàm là đủ. PR nên tập trung vào một vấn đề; commit mô tả đúng nội dung.
 
@@ -535,14 +550,14 @@ Tạo Pull Request → xem diff → CI xanh → review rủi ro → merge vào m
 | Triệu chứng | Kiểm tra | Nơi sửa nếu là lỗi code |
 |---|---|---|
 | Dashboard không mở | .venv, requirements, cổng localhost:8501, run_dashboard.bat | dashboard.py hoặc lệnh batch |
-| “Missing YOUTUBE_API_KEY” | .env đang ở thư mục gốc, không phải .env.example | cấu hình cục bộ, không commit |
+| “Missing YOUTUBE_API_KEY” | Cài đặt → YouTube API → lưu key thật và bấm kiểm tra | app_settings.py / cấu hình cục bộ |
 | YouTube không ra video | scan.log, quota, bộ lọc 72 giờ, API key, mạng | youtube_collector.py |
 | Điểm mọi video thấp/tin cậy thấp | mới có 1 snapshot, baseline thiếu, thời gian | scoring.py |
 | CSV Facebook không nhập | thiếu cột, sai https host, ngày ISO-8601, view âm | import_reels.py |
 | CSV TikTok không hiển thị | 5 cột bắt buộc, số không âm, CSV encoding | ui_helpers.py |
-| AI ý tưởng báo lỗi | Ollama chưa chạy, chưa pull model, URL .env sai | ai_ideas.py / cấu hình |
+| AI ý tưởng báo lỗi | Cài đặt → AI Ollama → kiểm tra server/model; Ollama đã mở và model đã tải chưa | ai_ideas.py / app_settings.py |
 | Android unauthorized | mở khóa màn hình, nhấn Allow USB debugging | không phải lỗi code |
-| ADB không tồn tại | cài platform-tools, PATH hoặc ADB_PATH | android_publisher.find_adb() |
+| ADB không tồn tại | platform-tools của launcher; Cài đặt → Android / ADB để đổi đường dẫn | android_publisher.find_adb() |
 | Có nhiều điện thoại | ngắt máy khác hoặc dùng --serial | connected_device() |
 | File không hiện trên TikTok | chờ Media Scanner, mở Files > Movies/ViralHunter | test thiết bị thật |
 | Chuyển xong chưa thấy TikTok đăng | đây là hành vi đúng: chỉ transfer, phải đăng thủ công | không tự sửa thành auto-post |
@@ -647,14 +662,16 @@ Tính năng Content Queue được chủ dự án yêu cầu triển khai theo h
 - **Cuối mỗi giai đoạn:** cập nhật trạng thái/ngày thực tế, PR, SHA, kết quả CI, thử nghiệm Windows/Android (nếu có), việc chưa xong. Giữ đúng quy tắc KHÔNG CODE THỪA.
 
 
-## 25. Một nút khởi động và tự cài đặt (24/12/2026)
+## 26. Một nút khởi động và tự cài đặt (24/12/2026)
 
 **Điểm vào chính trên Windows:** `START_VIRAL_HUNTER.bat`. Người dùng tải ZIP GitHub, giải nén, nhấp đúp **một tệp này**; không phải tự cài Python, pip hay Android Platform Tools. Các launcher cũ `setup_windows.bat`, `run_dashboard.bat` vẫn hoạt động nhưng chuyển tiếp về cùng điểm vào. Không thêm backend, GUI installer, tài khoản quản trị hay gói phụ thuộc mới.
 
 **Triển khai:** `bootstrap_windows.ps1` sử dụng Python đã có trong `.venv` hoặc tự tải Python 3.13.17 từ python.org (bản x64/ARM64 được cố định SHA-256 và kiểm tra chữ ký số), cài vào thư mục `.runtime/python`; tạo `.venv`, cài `requirements.txt` nếu có thay đổi; tải ADB từ Google vào `platform-tools/` nếu thiếu; tạo `.env` khi chưa tồn tại, khởi tạo SQLite và chạy Streamlit trên `127.0.0.1`. Dữ liệu riêng, khoá API và các thư mục cài local đều được gitignore. Nếu lỗi tải mạng hay hash/chữ ký, dừng an toàn và cho phép người dùng chạy lại; không im lặng bỏ qua.
 
-**Thiết lập API key:** dashboard sidebar có mục **Cài đặt YouTube API** với input dạng password. Khoá do người dùng tự nhập, lưu cục bộ vào `.env` bằng `python-dotenv`; không đẩy GitHub, không hardcode. Thiếu key vẫn mở ứng dụng nhưng chưa quét được YouTube. Tác vụ quét tự động theo giờ vẫn cần cấu hình Task Scheduler (chưa tự lập lịch).
+**Thiết lập API key:** mở màn hình **Cài đặt → YouTube API**, nhập key qua ô ẩn ký tự, lưu rồi kiểm tra kết nối; hướng dẫn lấy key nằm cùng màn hình. Cấu hình Ollama/ADB nằm ở các tab kế bên, chi tiết tại mục 10.6. Thiếu key vẫn mở ứng dụng nhưng chưa quét được YouTube. Tác vụ quét tự động theo giờ vẫn cần cấu hình Task Scheduler (chưa tự lập lịch).
 
 **Không tự cài Ollama:** local AI model là tùy chọn và lớn, nên không tải không hỏi. Quy trình nhấn Đăng TikTok vẫn bằng điện thoại Android; USB debugging phải do người dùng tự cấp quyền. **Không được hứa cài đặt hoàn toàn offline, không tương tác, hay đã thử máy Windows/Android thực nếu chưa test thực.**
 
 **Kiểm thử mới:** `tests/test_one_click.py` xác minh nguồn download, SHA-256, kiểm tra an toàn và bảo toàn launcher cũ; GitHub Actions dùng pwsh kiểm tra cú pháp PowerShell mà không thực sự tải hoặc cài Python/ADB. Đây là nâng cấp trải nghiệm cài đặt độc lập với lộ trình S1 Growth Tracker V1, không được đánh dấu S1 hoàn thành.
+
+**Cập nhật 24/12/2026 — cài đặt và tab:** yêu cầu bổ sung được triển khai tại `app_settings.py`, `settings_page.py` và các tab của `dashboard.py`; sửa hướng dẫn hiện có để không còn yêu cầu người dùng nhập key bằng cách sửa tệp. Không thêm dependency/schema và không triển khai S1. Kết quả test/PR/CI ghi trong nhật ký ROADMAP; cài đặt Windows và điện thoại Android thật vẫn chưa được xác minh.

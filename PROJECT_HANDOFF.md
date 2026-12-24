@@ -637,3 +637,11 @@ Tính năng Content Queue được chủ dự án yêu cầu triển khai theo h
 - Không tự động bấm Đăng trên điện thoại, không tuyên bố đã xuất bản sau khi chuyển USB.
 - Không thêm bảng mới, tầng dịch vụ, framework hoặc thư viện chỉ để chuẩn bị cho tính năng tương lai; sửa tối thiểu trên mã hiện có.
 - Trước mỗi thay đổi, kiểm tra nhánh `main`, giữ tương thích với database hiện có và chạy: `python -m unittest discover -s tests -v` và `python -m compileall -q .`.
+
+## 25. Lịch phát triển chính thức và hướng dẫn phiên tiếp theo
+
+- **Đọc ngay:** [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) — lịch dự kiến 24/12/2026–21/03/2027, từng giai đoạn S0–S8, công việc, nhánh, phụ thuộc, tiêu chí nghiệm thu, kiểm thử, rủi ro, mẫu bàn giao cho ChatGPT/Claude và nhật ký thực hiện.
+- **Thứ tự đọc bắt buộc của AI tiếp quản:** PROJECT_HANDOFF.md → DEVELOPMENT_ROADMAP.md → README.md → mã nguồn/test đang ở main.
+- **Ưu tiên tiếp theo tại thời điểm cập nhật:** S1 Growth Tracker V1 (liên kết Content Queue với số liệu TikTok theo từng lần đo); kế hoạch chưa có nghĩa giai đoạn này đã bắt đầu.
+- **Không tự động triển khai theo ngày:** lịch là ước tính, chỉ bắt đầu khi chủ dự án giao việc; kiểm tra tiến độ ghi trong ROADMAP trước khi code.
+- **Cuối mỗi giai đoạn:** cập nhật trạng thái/ngày thực tế, PR, SHA, kết quả CI, thử nghiệm Windows/Android (nếu có), việc chưa xong. Giữ đúng quy tắc KHÔNG CODE THỪA.

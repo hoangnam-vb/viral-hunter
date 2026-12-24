@@ -1,0 +1,610 @@
+# VIRAL HUNTER AI — TÀI LIỆU BÀN GIAO DỰ ÁN CHO AI / LẬP TRÌNH VIÊN
+
+**Phiên bản tài liệu:** 1.0 — 24/12/2026 (Asia/Bangkok / Việt Nam, UTC+7)  
+**Repository chính:** https://github.com/hoangnam-vb/viral-hunter  
+**Nhánh phát hành:** main  
+**Phiên bản mã nguồn được đối chiếu khi soạn:** commit `ddfd3543fbc5435a64c590e93402e6d7e9596b2c`  
+**Nền tảng:** Windows 10/11 + Python 3.11–3.13 + Streamlit + SQLite + điện thoại Android kết nối USB/ADB.  
+**Mục tiêu:** Tài liệu tự chứa để bàn giao cho ChatGPT, Claude, Claude Code, các AI lập trình khác hoặc người bảo trì mới.
+
+> **BẮT BUỘC:** Đọc toàn bộ tài liệu này và mã nguồn hiện tại trước khi sửa. Tài liệu mô tả **trạng thái đã xác minh vào ngày ghi ở trên**, không phải lời khẳng định rằng mọi tính năng tương lai đã hoàn tất. Khi tài liệu khác mã nguồn trong nhánh main, phải kiểm tra mã nguồn, thử nghiệm và cập nhật tài liệu. Không đoán chức năng.
+
+---
+
+## 0. Chỉ thị ngắn gọn cho AI mới nhận dự án
+
+Bạn là kỹ sư bảo trì và phát triển **Viral Hunter AI**. Chủ dự án muốn phần mềm phát hiện video YouTube Shorts / Facebook Reels đang tăng trưởng nhanh tại Việt Nam, hỗ trợ xây kênh TikTok tăng follower. Máy tính xử lý dữ liệu, chấm điểm, chuẩn bị nội dung; **việc đăng TikTok thực hiện bằng ứng dụng TikTok trên điện thoại Android của chủ dự án**. Trong MVP hiện tại thao tác cuối cùng **do người dùng nhấn trên điện thoại**, phần mềm không tự đăng.
+
+**Quy tắc tối cao: KHÔNG CODE THỪA Ở BẤT KỲ CHỖ NÀO.**
+
+- Chỉ viết đủ mã để giải quyết yêu cầu đã được xác nhận; không triển khai tính năng “biết đâu cần”.
+- Trước khi tạo hàm, lớp, file, package hay dependency mới: tìm xem code hiện tại đã xử lý được chưa; ưu tiên sửa và tái sử dụng.
+- Không copy/paste cùng logic vào nhiều file; nhưng cũng **không trừu tượng hóa quá sớm** thành framework, repository pattern, service layer hay hệ thống plugin phức tạp.
+- Không để code chết, biến không dùng, import thừa, TODO vô chủ, nhánh giả, mock trá hình tính năng thực, nút giao diện không hoạt động.
+- Không viết lại toàn bộ chương trình khi yêu cầu chỉ thay đổi một phần; giữ tính tương thích với database, CSV, các file .bat và Android.
+- Tách logic có thể kiểm thử ra khỏi giao diện khi thật sự cần; hàm ngắn, tên rõ, luồng một chiều, lỗi rõ nguyên nhân. Chỉ thêm comment cho **lý do** không hiển nhiên, tránh comment nhắc lại câu lệnh.
+- Không hardcode khóa API, mật khẩu, dữ liệu riêng tư; không ghi nội dung media có bản quyền trái phép vào repository.
+- Không tuyên bố “đã đăng TikTok”, “đã đối chiếu toàn TikTok” hoặc “video chắc chắn viral” nếu chưa có bằng chứng.
+- Luôn kiểm thử phù hợp; sửa nhỏ thì test đúng chỗ; sửa luồng cốt lõi thì chạy toàn bộ test. Tạo PR và xác nhận CI trước khi merge main.
+- Mỗi thay đổi phải trả lời được: **(1) phục vụ yêu cầu nào; (2) sửa file nào; (3) có thể xóa bớt gì; (4) test nào chứng minh; (5) có đổi hành vi hiện tại không**.
+
+## 1. Mục đích kinh doanh và nguyên tắc sản phẩm
+
+1. **Phát hiện xu hướng sớm:** tìm các video có tốc độ tăng view đáng chú ý, không chỉ những video đã có hàng triệu view.
+2. **Đánh giá tín hiệu:** điểm viral, độ tin cậy, độ mới, tương tác, khả năng làm nội dung thành chuỗi kéo follower.
+3. **Lưu và kiểm duyệt:** người dùng đánh dấu quyền sử dụng, mức độ trùng nội dung TikTok, ghi chú và chủ đề.
+4. **Khuyến nghị sản xuất nội dung gốc:** nghiên cứu chủ đề và tạo video của chính mình hoặc dùng tư liệu đã có quyền.
+5. **Xuất bản bằng Android:** máy tính chuyển MP4 được phép sử dụng sang điện thoại của chủ dự án, mở TikTok; chủ dự án kiểm tra và nhấn Đăng.
+6. **Đo kết quả:** chỉ số quan trọng là **follower mới / 1.000 lượt xem**, không phải view đơn thuần.
+
+**Phạm vi nội dung:** tổng hợp viral tại Việt Nam (hài hước, thú cưng, sự thật thú vị, mẹo vặt, ẩm thực, thử thách, khám phá, chuyện cảm động). Chủ đề có thể thay đổi từ danh sách truy vấn YouTube.
+
+**Quyết định không được tự ý đảo ngược:** công cụ nghiên cứu xu hướng **không phải** hệ thống tải video YouTube/Facebook để đăng lại hàng loạt. Quyền sở hữu footage, hình ảnh, lời thoại, nhạc và quyền sử dụng thương mại phải được xác minh độc lập.
+
+## 2. Những gì đã có / chưa có (đừng hứa sai)
+
+| Thành phần | Tình trạng tại phiên bản đối chiếu | Nơi xem |
+|---|---|---|
+| Quét YouTube qua API chính thức | Có mã nguồn; cần API key thật và mạng khi chạy | youtube_collector.py |
+| Lưu video, nhiều mốc thống kê, review | Có SQLite | core.py |
+| Tính viral score và confidence | Có thuật toán minh bạch, heuristic | scoring.py |
+| UI dashboard tiếng Việt | Có Streamlit 4 màn hình | dashboard.py, ui_helpers.py |
+| Facebook Reels | **Nhập CSV được phép**, chưa có quét toàn Facebook | import_reels.py |
+| Kiểm tra trùng TikTok | Nút tìm kiếm và **ghi thủ công** kết quả; chưa có so khớp toàn nền tảng | dashboard.py, core.py |
+| AI tạo ý tưởng | Tùy chọn Ollama cục bộ, chỉ đọc metadata | ai_ideas.py |
+| Phân tích follower | Nhập CSV TikTok từ dữ liệu kênh do người dùng quản lý | ui_helpers.py |
+| Android | Nhận diện thiết bị, chuyển MP4 + caption qua ADB, mở TikTok | android_publisher.py |
+| Đăng TikTok tự động | **CHƯA CÓ**; người dùng tự nhấn Đăng trên điện thoại | — |
+| Máy Redmi Note 13 thực tế | Chưa có bằng chứng thử nghiệm trực tiếp thiết bị chủ dự án | cần test vật lý |
+| CI | GitHub Actions kiểm thử + compile | .github/workflows/tests.yml |
+| Test hiện có | 11 bài unittest ở thời điểm bàn giao; CI trước đó thành công | tests/ |
+| Đánh giá UI trực quan trên Windows | Chưa xác nhận bằng thử nghiệm màn hình thực tế | cần smoke test |
+
+**Chú ý:** Có thể tên điện thoại người dùng viết là “real mi note 13”; phần mềm không mặc định tên model, đọc model thực tế bằng ADB. Không cam kết tương thích cho đến khi cắm và test.
+
+## 3. Kiến trúc thật đang sử dụng
+
+~~~text
+YouTube API ----------> youtube_collector.py -----+
+                                                   |
+Facebook CSV ---------> import_reels.py -----------+--> core.py / SQLite
+                                                   |       videos, snapshots
+                                                   v
+                                              scoring.py
+                                                   |
+                                              ui_helpers.py
+                                                   |
+                                              dashboard.py
+                                                   |-- Radar + editorial review
+                                                   |-- Facebook CSV import
+                                                   |-- TikTok follower analytics CSV
+                                                   |-- Android USB handoff
+                                                   |
+                          ai_ideas.py <-------------+--> Ollama (optional)
+                          android_publisher.py <----+--> ADB -> Android / TikTok app
+~~~
+
+**Nguyên tắc:** Đây là ứng dụng cục bộ đơn giản, **không có backend web riêng**, Celery, Redis, Docker, Kubernetes, vector DB hay microservices. Không thêm những công nghệ đó chỉ vì sở thích kỹ thuật. Dùng SQLite trước; chỉ cân nhắc nâng cấp khi có số liệu chứng minh nhu cầu.
+
+**Luồng điển hình:** Windows Task Scheduler gọi run_scan.bat → YouTube API trả metadata/statistics → lưu videos/snapshots → Dashboard đọc SQLite và chấm điểm → người dùng duyệt → AI đề xuất ý tưởng gốc tùy chọn → người dùng có MP4 hợp lệ → ADB đẩy MP4 lên Android → người dùng tự đăng TikTok → nhập CSV thống kê để đo follower.
+
+## 4. Bản đồ mã nguồn: mở file nào khi cần sửa cái gì
+
+| File | Trách nhiệm duy nhất / nơi chỉnh sửa |
+|---|---|
+| **dashboard.py** | Giao diện Streamlit, luồng điều hướng, nút, upload, hiển thị; các trang radar_page(), reels_page(), performance_page(), android_page(). |
+| **ui_helpers.py** | Các hàm thuần lọc, chuyển dữ liệu hiển thị, tổng hợp KPI, kiểm tra URL và báo cáo hiệu suất. |
+| **core.py** | Kết nối SQLite, tạo bảng, chuẩn hóa thời gian, upsert video, lưu snapshot, cập nhật kiểm duyệt. |
+| **youtube_collector.py** | Danh sách từ khóa, gọi API YouTube, khám phá video, cập nhật thống kê, dọn dữ liệu cũ. |
+| **import_reels.py** | Xác minh cấu trúc và nhập CSV Facebook được phép sử dụng. |
+| **scoring.py** | Tính điểm viral, confidence, delta view, gia tốc, so sánh kênh. |
+| **ai_ideas.py** | Prompt và lệnh gọi Ollama để đề xuất kịch bản TikTok gốc, chỉ dựa metadata. |
+| **android_publisher.py** | ADB, nhận diện điện thoại, xác minh quyền, đẩy MP4/caption, mở ứng dụng TikTok, ghi log transfer. |
+| **.streamlit/config.toml** | Bảng màu Streamlit, giới hạn upload. |
+| **.env.example** | Tên biến cấu hình mẫu, **không** có khóa thật. |
+| **requirements.txt** | 4 phụ thuộc Python trực tiếp. Không thêm package chỉ để dùng một tiện ích có thể viết bằng stdlib. |
+| **setup_windows.bat** | Tạo .venv, cài requirements, tạo .env từ mẫu nếu chưa có, khởi tạo database. |
+| **run_scan.bat** | Chạy thu thập cả khám phá/cập nhật, ghi lỗi vào scan.log. |
+| **run_dashboard.bat** | Mở Streamlit trên localhost 127.0.0.1. |
+| **check_android.bat** | Kiểm tra thiết bị Android kết nối qua ADB. |
+| **.gitignore** | Chặn bí mật, database, video, log, file cá nhân, build artifacts khỏi Git. |
+| **.github/workflows/tests.yml** | CI Python 3.11: cài dependencies, unittest, compileall. |
+| **tests/test_mvp.py** | Đơn vị: ISO-8601 duration, nhập FB, tăng trưởng + quyền. |
+| **tests/test_android_publisher.py** | Đơn vị: trạng thái ADB, quyền dùng media, chuyển bằng ADB mock. |
+| **tests/test_ui_helpers.py** | Đơn vị: lọc không dấu, bảng hiển thị, URL an toàn, chỉ số follower, CSV lỗi. |
+| **README.md** | Hướng dẫn cơ bản đã có; file này là **bản bàn giao chi tiết**. |
+
+**Quy tắc vị trí code:** sửa thuật toán ở scoring.py; không chép công thức sang dashboard.py. Sửa kiểm tra CSV TikTok ở ui_helpers.py; không viết lại trong dashboard.py. Sửa cơ sở dữ liệu ở core.py; không tạo sqlite connection ở từng trang. Sửa ADB ở android_publisher.py; không gọi subprocess ADB thẳng từ Streamlit.
+
+## 5. Database và mô hình dữ liệu
+
+**Công nghệ:** SQLite, mặc định nằm ở **viral_hunter.db** tại thư mục dự án; có thể đổi qua **DB_PATH** trong .env. Hàm connect() bật foreign_keys và busy_timeout; initialize() tạo bảng/index theo kiểu IF NOT EXISTS.
+
+### 5.1 Bảng videos
+
+- **id** INTEGER PRIMARY KEY — khóa nội bộ.
+- **platform** TEXT — chỉ nhận youtube hoặc facebook.
+- **external_id** TEXT — ID tại nền tảng nguồn; unique cùng platform.
+- **url**, **title** — link gốc và tên video.
+- **channel_id**, **channel_title** — ID và tên người đăng.
+- **published_at** — thời điểm công bố chuẩn UTC ISO-8601.
+- **duration_seconds** — độ dài nếu API có.
+- **format_label** — nhãn định dạng (ví dụ short_candidate_unverified, reel_manual).
+- **discovered_at** — thời điểm hệ thống lần đầu lưu.
+- **rights_status** — trạng thái quyền (xem mục 9).
+- **rights_evidence** — bằng chứng/quyền sử dụng; dữ liệu có thể nhạy cảm, chỉ lưu cục bộ.
+- **tiktok_status**, **tiktok_match_url** — tình trạng đối chiếu.
+- **follow_fit** INTEGER 1..5 — đánh giá tiềm năng làm series kéo follow.
+- **topic**, **notes** — chủ đề/ghi chú biên tập.
+- **UNIQUE(platform, external_id)** — chống nhập lặp cùng video.
+
+### 5.2 Bảng snapshots
+
+- **id** INTEGER PRIMARY KEY.
+- **video_id** INTEGER FK → videos.id; ON DELETE CASCADE.
+- **observed_at** — thời điểm lấy mẫu (UTC ISO-8601).
+- **views** INTEGER >=0.
+- **likes**, **comments**, **shares** — INTEGER, nullable.
+- **UNIQUE(video_id, observed_at)** — cùng mốc quan sát sẽ ghi đè mẫu tương ứng.
+
+**Index:** snapshots(video_id, observed_at); videos(published_at).
+
+**Các hàm core:** utc_now(), normalize_time(), connect(), initialize(), upsert_video(), add_snapshot(), update_review(). Thời gian thiếu timezone được hiểu theo UTC+7; khi lưu chuẩn hóa UTC.
+
+**Đặc biệt:** quyền sử dụng và đánh dấu TikTok là dữ liệu do con người kiểm chứng; **không tự suy ra quyền hợp lệ từ số lượt xem**. Đã lưu trạng thái duyệt không đồng nghĩa giấy phép thực tế bao phủ mọi tài sản của video.
+
+**Khi thay đổi schema:** tuyệt đối không xóa database người dùng. Viết migration tối thiểu, tương thích dữ liệu cũ; backup trước khi migration; bổ sung test tạo database cũ rồi nâng cấp. Không thêm cột trùng nghĩa hay bảng mới nếu dùng được bảng hiện tại.
+
+## 6. Thu thập YouTube — chi tiết
+
+**File:** youtube_collector.py.
+
+- **QUERIES:** 8 chuỗi tiếng Việt về hài hước, thú cưng, chuyện lạ, mẹo vặt, ẩm thực, thử thách, khám phá, cảm động. Đổi chủ đề ở đúng danh sách này, không viết thêm collector.
+- **discover():** mỗi lượt tìm dùng YouTube search.list, lọc regionCode=VN, relevanceLanguage=vi, publishedAfter trong 72 giờ, videoDuration=short, maxResults=50; luân phiên order=date/viewCount theo chu kỳ 3 giờ.
+- **fetch_videos():** gọi videos.list theo các nhóm tối đa 50 ID để lấy snippet, statistics, duration. Chỉ giữ ứng viên 1–180 giây; **không khẳng định tất cả là Shorts thực sự**.
+- **refresh_statistics():** thử videos:batchGetStats, nếu không hỗ trợ thì fallback videos.list. Theo dõi tối đa 500 video YouTube mới trong 7 ngày gần đây mỗi lượt.
+- **run():** mode both | discover | refresh, max_terms tối đa 8; lưu thống kê theo các snapshot.
+- **main():** đọc YOUTUBE_API_KEY, gọi run(), dọn snapshot YouTube quá 30 ngày và record quá thời hạn dự án đang thiết lập. Luôn xem lại chính sách dữ liệu của YouTube khi vận hành.
+
+**Lệnh CLI mẫu:**
+
+~~~powershell
+.venv\Scripts\python.exe youtube_collector.py --mode both --max-terms 8
+.venv\Scripts\python.exe youtube_collector.py --mode refresh --max-terms 0
+~~~
+
+**Quan trọng:** Không tải video nguồn, không dùng cookie của tài khoản người khác, không dùng công cụ scrape để né giới hạn API. regionCode=VN chỉ là tham số truy vấn, **không chứng minh** khán giả video chủ yếu ở Việt Nam.
+
+**Lỗi thường gặp:** key thiếu/sai, API chưa bật, giới hạn quota, không có video phù hợp, mạng ngắt. Xem **scan.log**. API và quota có thể thay đổi; kiểm tra tài liệu YouTube chính thức trước khi tối ưu collector.
+
+## 7. Facebook Reels — nhập CSV được cấp quyền
+
+**File:** import_reels.py, UI tại **reels_page()**.
+
+CSV UTF-8 (tương thích UTF-8 BOM) có các cột:
+
+~~~csv
+id,url,title,creator,published_at,views,likes,comments,shares,observed_at,topic
+example_001,https://www.facebook.com/reel/123456789,Video mau,Trang mau,2026-12-23T08:00:00+07:00,12000,210,15,30,2026-12-23T12:00:00+07:00,humor
+~~~
+
+- **Bắt buộc:** id, url, title, creator, published_at, views.
+- URL phải dùng https thuộc facebook.com (bao gồm subdomain) hoặc fb.watch.
+- Nên có **observed_at** thật để nhiều lần nhập cùng id tạo được chuỗi tăng trưởng. Nếu bỏ trống, hệ thống dùng thời gian nhập.
+- Lượt xem tương tác là dữ liệu do nguồn hợp lệ cung cấp; không tự khẳng định cùng định nghĩa với YouTube.
+- Hàm import_rows(db, records) trả (số mẫu thành công, danh sách lỗi từng dòng). Không dừng toàn bộ import vì một hàng lỗi.
+
+**Không có API quét Reels công khai toàn nền tảng trong MVP**; đừng tự tuyên bố đã có.
+
+## 8. Điểm viral: công thức thật trong scoring.py
+
+**compute_cards(db, max_age_h=168, now=None)** trả các card đã sắp xếp theo score × confidence rồi theo score.
+
+Trọng số (tổng = 1):
+
+| Tín hiệu | Trọng số | Diễn giải |
+|---|---:|---|
+| Velocity | 0.28 | view/giờ; log1p, chuẩn hóa qua ngưỡng 20.000 view/giờ |
+| Acceleration | 0.16 | thay đổi tốc độ qua 3 lần quan sát, mặc định trung tính 0.5 |
+| Channel lift | 0.15 | so với trung vị tối thiểu 3 video khác cùng kênh và cùng nền tảng, mặc định 0.5 |
+| Engagement | 0.14 | (likes + 3 × comments) / views, chuẩn hóa theo 0.08; không có dữ liệu → 0.5 |
+| Freshness | 0.12 | exp(-tuổi video theo giờ / 72) |
+| Follow fit | 0.15 | đánh giá thủ công 1..5, chuẩn hóa (follow_fit-1)/4 |
+
+~~~text
+score = 100 * (
+  0.28*velocity + 0.16*acceleration + 0.15*lift
+  + 0.14*engagement + 0.12*freshness + 0.15*follow_fit
+)
+~~~
+
+**Tốc độ đo thực:** nếu có >=2 snapshot cách nhau >=0,5 giờ, view/giờ = max(0, views_mới - views_cũ)/số giờ. Nếu chưa đủ mẫu, dùng tổng view/tuổi video làm **ước tính kể từ khi đăng**, không gọi là tăng trưởng đo được. Gia tốc cần >=3 snapshot với khoảng cách phù hợp.
+
+**Confidence:** khởi điểm 0.30, cộng 0.24 nếu đã đo delta, +0.14 khi có 3 mẫu đủ điều kiện, +0.12 khi có baseline kênh, +0.12 khi có likes/comments, +0.08 khi có thời lượng; tối đa 1.0.
+
+**Đừng đổi trọng số tùy ý.** Nếu muốn hiệu chỉnh, phải trình bày lý do, ảnh hưởng đến dữ liệu cũ và thêm test. Điểm này là heuristic nội bộ, không phải thuật toán TikTok chính thức. Không nên xếp hạng hai nền tảng như thể số view tương đương nhau.
+
+## 9. Kiểm duyệt quyền, trùng TikTok và an toàn pháp lý
+
+**Quyền sử dụng (rights_status):**
+
+| Giá trị lưu | Ý nghĩa |
+|---|---|
+| unknown | Chưa xác minh |
+| requested | Đã xin phép, chưa có xác nhận đầy đủ |
+| licensed | Có giấy phép sử dụng đã kiểm tra |
+| owned | Nội dung do chủ dự án sở hữu |
+| denied | Không được phép |
+| idea_only | Chỉ nghiên cứu ý tưởng, tự sản xuất bản độc lập |
+
+**Tình trạng đối chiếu TikTok (tiktok_status):**
+
+| Giá trị | Ý nghĩa |
+|---|---|
+| not_checked | Chưa kiểm tra |
+| no_match_found | Trong phạm vi tra cứu chưa tìm thấy — **không** đồng nghĩa chưa ai đăng |
+| possible_match | Có dấu hiệu giống |
+| match_found | Đã phát hiện bản tương tự/trùng |
+
+core.update_review() chỉ chấp nhận enum hợp lệ, follow_fit trong 1..5 và yêu cầu **rights_evidence không trống** cho owned/ licensed. Android.validate_publish_rights() chỉ cho **owned** hoặc **licensed**; licensed đòi evidence. Cần tiếp tục kiểm tra nhạc và quyền của bên thứ ba, không vì database ghi approved mà tự động coi mọi quyền đã hợp lệ.
+
+**Bất biến:** không mở chức năng tải lại video nguồn hoặc đăng hàng loạt khi chưa có cơ sở pháp lý/chính sách; không dùng mẹo lật video, xóa watermark, chỉnh tốc độ để “né phát hiện”.
+
+## 10. Giao diện UI/UX — hướng dẫn từng màn hình
+
+**Công nghệ:** Streamlit, đang có bốn trang trong sidebar. Không có frontend React, không có REST backend.
+
+### 10.1 Radar xu hướng — radar_page(db)
+
+- Hero giới thiệu mục tiêu; bộ lọc **từ khóa không dấu**, thời gian đăng 24/72/168 giờ, nền tảng, điểm tối thiểu 0/45/65/80, độ tin cậy, tình trạng quyền.
+- 4 KPI: số video phù hợp, số video >=65 điểm, số video có đo tăng trưởng, số video cần xác minh quyền.
+- Bảng dữ liệu xếp hạng từ candidate_rows(); có chọn một hàng, hiển thị số view, điểm, mẫu đo, URL nguồn.
+- Chi tiết video: mở YouTube/Facebook qua URL đã kiểm tra, mở tìm kiếm tiêu đề TikTok; nếu Ollama có sẵn có nút tạo **ý tưởng mới**.
+- Form kiểm duyệt: rights_status, rights_evidence, follow_fit, tiktok_status, tiktok_match_url, topic, notes; nhấn lưu gọi core.update_review() rồi st.rerun().
+- Tải CSV xếp hạng đang hiển thị, không bịa hoặc thêm dữ liệu.
+
+### 10.2 Nhập Facebook — reels_page(db)
+
+Có hướng dẫn nguồn hợp lệ, nút tải CSV mẫu, file uploader, báo số hàng thành công và tối đa 12 lỗi ví dụ. Không tự quét Facebook.
+
+### 10.3 Hiệu quả TikTok — performance_page()
+
+Nhập CSV thật của kênh do người dùng quản lý, mẫu:
+~~~csv
+video_url,topic,views,new_follows,profile_visits
+https://www.tiktok.com/@example/video/123,thu_cung,10000,42,230
+~~~
+
+ui_helpers.performance_report() kiểm tra đủ cột và giá trị số không âm. Tính:
+~~~text
+follows_per_1000_views = 1000 * new_follows / views
+~~~
+Với views=0, kết quả hiển thị 0 để tránh chia 0; không diễn giải là tỷ lệ thật. Báo theo từng video, gộp theo topic và tổng KPI; có biểu đồ. CSV hiện chỉ tồn tại trong phiên làm việc Streamlit, không lưu vào SQLite.
+
+### 10.4 Xuất qua Android — android_page()
+
+Giao diện chỉ dẫn ba bước: kết nối ADB, chọn MP4 hợp lệ và caption, kiểm tra quyền, nhấn chuyển. Hiển thị kết quả kết nối điện thoại hoặc lỗi dễ hiểu; không tự nhấn Post. Mở TikTok bằng nút riêng.
+
+### 10.5 File UI liên quan
+
+- **dashboard.py:** điều phối Streamlit; hero() và safe_source_button(), bốn hàm trang, sidebar.
+- **ui_helpers.py:** normalized_search(), filter_candidates(), candidate_rows(), summary_counts(), validated_link(), performance_report().
+- **.streamlit/config.toml:** nền sáng, primaryColor #0C8177, background #F7FAFC, maxUploadSize=200 (MB).
+
+**Quy tắc thiết kế:** ưu tiên Streamlit native widget; CSS hiện tại là tĩnh, không chèn title/note/URL không tin cậy vào HTML. Không thêm CSS tùy biến vô tội vạ. Giữ tiếng Việt dễ đọc, thông báo trạng thái rõ ràng, thao tác chính nổi bật, các nút phải thực hiện hành động thực.
+
+## 11. Chuyển MP4 sang Android — KHÔNG phải đăng tự động
+
+**File:** android_publisher.py. Điện thoại đã từng được mô tả là Redmi Note 13; phần mềm dùng model thực tế trả từ ADB.
+
+### Quy trình hiện tại
+
+1. ADB tìm thiết bị qua **adb devices -l**; nếu có nhiều máy phải chỉ định serial.
+2. Đọc tên thiết bị bằng **getprop ro.product.model**.
+3. validate_publish_rights() xác nhận owned hoặc licensed; licensed bắt buộc evidence.
+4. stage_video(): chỉ cho MP4 có tồn tại, không rỗng, không quá **1 GB**, caption <=4.000 ký tự.
+5. Tạo tên tệp dạng **VH_YYYYMMDD_HHMMSS_HASH8.mp4**, chuyển qua adb push vào **/sdcard/Movies/ViralHunter/**.
+6. Ghi tệp caption UTF-8 riêng cạnh video, hậu tố **_caption.txt**.
+7. Thử thông báo Android Media Scanner theo best-effort (tùy ROM).
+8. Ghi lịch sử chuyển vào **local_data/android_handoffs.jsonl** với state **transferred_to_phone_NOT_published**; KHÔNG phải xác nhận đã đăng.
+9. open_tiktok_on_phone() tìm package TikTok phổ biến và chỉ **mở ứng dụng**, không nhập caption/nhấn Đăng.
+
+**Rất quan trọng:** Streamlit cấu hình giới hạn upload 200 MB; CLI stage_video chấp nhận tối đa 1 GB. Đây là hai giới hạn khác nhau, không phải cùng một ngưỡng. Không tăng upload tùy ý nếu chưa thử RAM và độ ổn định.
+
+**CLI:**
+~~~powershell
+.venv\Scripts\python.exe android_publisher.py status
+.venv\Scripts\python.exe android_publisher.py stage "C:\Videos\video-cua-toi.mp4" --rights owned --caption "Video moi #giaitri"
+.venv\Scripts\python.exe android_publisher.py open-tiktok
+~~~
+
+**Nếu được cấp phép:**
+~~~powershell
+.venv\Scripts\python.exe android_publisher.py stage "C:\Videos\video-duoc-cap-phep.mp4" --rights licensed --evidence "tham-chieu-giay-phep" --caption "Noi dung moi"
+~~~
+
+**Giới hạn thực tế:** ADB giúp chuyển file và mở app; **không có** bước đăng TikTok bằng API, macro click, Accessibility Service, Appium hoặc UIAutomator. Không tuyên bố đã đăng nếu chỉ stage thành công.
+
+**Bảo mật Android:** chỉ cho máy tính tin cậy quyền USB debugging; nên tắt sau khi không dùng. Không root, không unlock bootloader, không né cơ chế bảo vệ TikTok.
+
+## 12. Cài từ đầu trên Windows
+
+### 12.1 Chuẩn bị
+
+- Windows 10/11; Python 3.11–3.13 (khi cài có Python Launcher để dùng lệnh py -3).
+- Git cho Windows: https://git-scm.com/download/win.
+- YouTube Data API v3 key do chính bạn tạo; cần bật API trong Google Cloud.
+- Nếu dùng Android: Android SDK Platform Tools chính thức (adb.exe).
+- Nếu cần AI cục bộ: Ollama + model Qwen3 4B; đây là **tùy chọn**.
+
+### 12.2 Lấy dự án về
+
+~~~powershell
+git clone https://github.com/hoangnam-vb/viral-hunter.git
+cd viral-hunter
+git status
+~~~
+
+Nhánh chuẩn là **main**. Đừng chép API key vào README hay gửi key cho AI. GitHub hiện là repository **công khai**, mọi file commit có thể được đọc bởi người khác.
+
+### 12.3 Cài môi trường
+
+Chạy **setup_windows.bat** hoặc thao tác thủ công:
+
+~~~powershell
+py -3 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+~~~
+
+Chỉnh file **.env** trên máy (file này bị .gitignore chặn):
+
+~~~dotenv
+YOUTUBE_API_KEY=DIEN_API_KEY_RIENG_CUA_BAN
+DB_PATH=viral_hunter.db
+OLLAMA_MODEL=qwen3:4b
+OLLAMA_URL=http://localhost:11434/api/generate
+# ADB_PATH=C:\platform-tools\adb.exe
+~~~
+
+Đừng copy nguyên dòng API key mẫu vào bản thật rồi tưởng đã kết nối. Trước khi bắt đầu, xác nhận mạng, quota và quyền truy cập API.
+
+### 12.4 Chạy thu thập và giao diện
+
+- Chạy **run_scan.bat** lần đầu; xem **scan.log** để biết kết quả và lỗi.
+- Chạy lại sau >=30 phút để có 2 mốc đủ điều kiện tối thiểu; khuyến nghị chu kỳ 3 giờ.
+- Chạy **run_dashboard.bat** và mở **http://127.0.0.1:8501** trên chính máy.
+- Nếu chưa có kết quả Radar: kiểm tra thời gian lọc, điểm lọc, API, .env và scan.log.
+
+### 12.5 Tự động theo lịch
+
+Windows **Task Scheduler** → Create Task → Trigger lặp mỗi 3 giờ → Action chạy đường dẫn tuyệt đối tới run_scan.bat → trường “Start in” là thư mục dự án → không khởi chạy phiên mới khi phiên cũ còn chạy. Máy phải bật và có Internet.
+
+**Quota:** 8 lượt × 8 search query = kế hoạch 64 search calls/ngày; không được xem đây là quota được bảo đảm vĩnh viễn. Kiểm tra định mức và endpoint thực tế ở Google Cloud trước khi mở rộng.
+
+### 12.6 Kiểm tra điện thoại Android
+
+- Cài Android Platform Tools: https://developer.android.com/tools/releases/platform-tools.
+- Bật Developer options và USB debugging trên điện thoại, kết nối bằng cáp hỗ trợ dữ liệu, chấp nhận khóa RSA của máy tính được tin cậy.
+- Chạy **check_android.bat**. Nếu thấy trạng thái unauthorized, kiểm tra màn hình điện thoại.
+- Nếu dùng nhiều thiết bị, CLI cho phép **--serial**.
+- Trong Dashboard mở mục Android → chọn MP4 bạn có quyền → caption → xác nhận quyền → chuyển video → trên TikTok điện thoại chọn Upload và tự nhấn Đăng.
+
+## 13. AI cục bộ: Ollama
+
+**File:** ai_ideas.py. Hàm **suggest_original_idea(video)** gửi tiêu đề, chủ đề và tên kênh nguồn đến Ollama ở địa chỉ cấu hình. Prompt yêu cầu 1 ý tưởng **nguyên bản** bằng tiếng Việt, hook 2 giây, outline 30 giây, CTA follow series và checklist cảnh quay hợp pháp.
+
+**Không có AI đọc hình ảnh/video nguồn**, không có tải file nguồn, không có kiểm tra bản quyền tự động. Khi Ollama tắt, chỉ tính năng gợi ý ý tưởng bị lỗi; Radar và DB vẫn phải hoạt động.
+
+~~~powershell
+ollama pull qwen3:4b
+ollama serve
+~~~
+
+Nếu Ollama đã chạy dạng dịch vụ, không mở thêm tiến trình serve. Đổi model trong .env, không hardcode vào dashboard.
+
+## 14. Quy trình GitHub để phát triển an toàn
+
+**Mỗi nhiệm vụ** phải bắt đầu bằng việc đọc main hiện hành và tài liệu bàn giao này. Không phát triển dựa vào một bản ZIP hoặc code được AI nhớ từ lần trước.
+
+~~~powershell
+git checkout main
+git pull --ff-only origin main
+git status
+git switch -c feat/ten-thay-doi-ngan
+~~~
+
+Thực hiện sửa nhỏ nhất → thêm/sửa test → kiểm tra diffs:
+
+~~~powershell
+.venv\Scripts\python.exe -m unittest discover -s tests -v
+.venv\Scripts\python.exe -m compileall -q .
+git diff --check
+git diff
+git status
+~~~
+
+Chỉ stage những tệp liên quan, không **git add .** một cách mù quáng khi có dữ liệu cá nhân. Kiểm tra kỹ file .env, database, media, log không bị tracked.
+
+~~~powershell
+git add dashboard.py ui_helpers.py tests/test_ui_helpers.py
+git commit -m "fix(ui): mo ta thay doi"
+git push -u origin feat/ten-thay-doi-ngan
+~~~
+
+Tạo Pull Request → xem diff → CI xanh → review rủi ro → merge vào main. Nếu chủ dự án yêu cầu gộp, có thể gộp khi kiểm thử đạt; nếu chưa xác minh môi trường thực tế, phải nói rõ phần nào chưa test. Không force push main. Không đổi visibility repo hoặc xóa lịch sử không có yêu cầu rõ ràng.
+
+**GitHub Actions hiện có:** trigger push và pull_request; Python 3.11; pip install requirements; unittest discover; compileall. Với sửa UI, CI xanh **không thay thế** thử nghiệm trình duyệt Streamlit và thiết bị Android thật.
+
+## 15. Kiểm thử cần duy trì
+
+**Các file test hiện có (11 trường hợp tại thời điểm viết):**
+
+- tests/test_mvp.py: parse duration YouTube; Facebook import; snapshots/tăng trưởng/quyền.
+- tests/test_android_publisher.py: parse trạng thái ADB; gate quyền; đẩy file với ADB mock (không dùng máy thật).
+- tests/test_ui_helpers.py: tìm không dấu và lọc; bảng/số lượng; URL an toàn; báo cáo follower và chia 0; lỗi CSV.
+
+**Bất biến tối thiểu phải kiểm thử khi chỉnh code:**
+
+1. Không có key → trình thu thập báo lỗi rõ ràng; không lộ giá trị key.
+2. Một lần lấy mẫu → không gọi đó là velocity đo được.
+3. Dữ liệu thiếu likes/comments → điểm không crash.
+4. Video 2 lần đo cách nhau đủ lâu → có velocity theo delta.
+5. Quyền unknown/denied/idea_only → **không** được chuyển video để đăng lại.
+6. Licensed không có bằng chứng → lỗi.
+7. Đã chuyển qua ADB → trạng thái **NOT_published**.
+8. URL javascript: hoặc host giả → không hiển thị nút link nguy hiểm.
+9. Facebook/TikTok CSV sai định dạng → thông báo lỗi cụ thể, không phá DB.
+10. Dữ liệu cũ vẫn đọc được sau khi thay schema.
+11. Trên máy Windows và điện thoại thực tế: thử một MP4 tự sở hữu dung lượng nhỏ, xác nhận file tới đúng thư mục, không mặc nhiên nhấn đăng.
+12. Không thêm dependency hoặc module mới nếu chức năng sửa đã có giải pháp ngắn, rõ bằng stdlib/code sẵn.
+
+**Definition of Done:** code chạy qua test + diff tối giản + không lộ bí mật + README/tài liệu cập nhật khi hành vi thay đổi + chức năng mới được mô tả đúng mức độ hoàn thiện.
+
+## 16. Các điểm cần biết trước khi sửa (kỹ thuật và rủi ro)
+
+- **Nguồn dữ liệu:** YouTube đã có API collector, Facebook chỉ CSV, TikTok chỉ so sánh thủ công; một video “chưa tìm thấy” không chứng minh mới hoàn toàn.
+- **Giới hạn phân loại:** duration 1–180 giây là **ứng viên Shorts**, không xác nhận Short format chính thức.
+- **Cách tính view khác nhau** giữa YouTube, Facebook, TikTok.
+- **Giới hạn upload:** Streamlit hiện maxUploadSize=200 MB; backend Android cho tệp tối đa 1 GB. Không gọi đây là bug vô điều kiện; nếu muốn nhất quán phải kiểm tra RAM/hệ thống.
+- **Đọc video vào RAM:** ở android_publisher.stage_video() hiện có lệnh đọc cả file rồi mới lấy 1 MiB đầu để băm. Đây là điểm tối ưu kỹ thuật hợp lý trong tương lai (đọc đúng 1 MiB qua file handle); không cần nhân cơ hội này viết lại toàn bộ publisher.
+- **Mã nguồn Streamlit chưa có test UI end-to-end**; unittest kiểm tra helper nhưng không xác nhận responsive, tình trạng nút và tương thích màn hình thật.
+- **Khóa API và quota** phụ thuộc Google Cloud; không tự thay API endpoint hoặc thông số từ dự đoán.
+- **Dữ liệu công khai YouTube** có yêu cầu về retention/refresh; phải rà lại chính sách chính thức nếu đổi cách lưu.
+- **SQLite** phù hợp MVP một máy, không dùng cho nhiều tiến trình ghi đồng thời nặng nếu chưa xử lý locking/migration.
+- **Không có cơ chế tự đo follower từ TikTok API**; hiện nhập thủ công CSV.
+- **Lịch sử chuyển Android** lưu local_data/android_handoffs.jsonl; chưa có trạng thái đã đăng được xác minh bằng API.
+- **Chưa kiểm tra phần mềm trực tiếp trên điện thoại chủ dự án**; không ghi “đã kiểm thử Redmi Note 13” nếu chưa thử.
+
+## 17. Bảng “muốn sửa X thì làm ở đâu” — tránh code thừa
+
+| Mục đích | Sửa trước ở đâu | Test tương ứng |
+|---|---|---|
+| Thêm/đổi nhóm chủ đề săn video | QUERIES trong youtube_collector.py | test collector nếu đổi logic |
+| Giảm quota API | discover(), fetch_videos(), refresh_statistics() | API mocks/đếm lời gọi |
+| Đổi điểm viral/trọng số | scoring.compute_cards() | tests/test_mvp.py và test scoring mới |
+| Thêm bộ lọc Radar | ui_helpers.filter_candidates() + một widget trong radar_page() | tests/test_ui_helpers.py |
+| Đổi màu/giao diện | .streamlit/config.toml, CSS tĩnh trong dashboard.py | chạy Streamlit trên Windows |
+| Hiện thêm cột bảng | ui_helpers.candidate_rows() + column_config của radar_page() | tests/test_ui_helpers.py |
+| Thêm trường kiểm duyệt | core.py và form radar_page() | migration + test core |
+| Thêm loại dữ liệu Facebook | import_reels.py | tests/test_mvp.py |
+| Sửa CSV follow TikTok | ui_helpers.performance_report() | tests/test_ui_helpers.py |
+| Đổi prompt viết kịch bản gốc | ai_ideas.suggest_original_idea() | test prompt/response mock nếu đổi interface |
+| Đổi thư mục lưu video trên Android | REMOTE_ROOT trong android_publisher.py | tests/test_android_publisher.py |
+| Sửa lỗi nhận diện thiết bị | parse_devices(), connected_device(), find_adb() | mock ADB, test máy thật |
+| Sửa log video đã chuyển | stage_video() | test log, đảm bảo NOT_published |
+| Sửa lệnh cài Windows | setup_windows.bat | Windows smoke test |
+| Sửa GitHub CI | .github/workflows/tests.yml | một PR chạy xanh |
+| Thêm tài liệu/đổi hành vi | PROJECT_HANDOFF.md và README.md khi cần | kiểm tra link và lệnh |
+
+## 18. Nguyên tắc thiết kế code “dễ chỉnh sửa nhất” (tiêu chuẩn bắt buộc)
+
+**A. Đơn giản trước tiên:** một luồng rõ, một nguồn sự thật. Tránh nhiều phiên bản hàm cùng làm một việc (ví dụ score_video_v2, score_video_new, score_video_final). Thay phiên bản cũ có kiểm thử rồi xóa code không dùng.
+
+**B. Ít file đúng chức năng:** chỉ tách module mới khi module có trách nhiệm độc lập, có ít nhất một caller thực tế hoặc cần kiểm thử riêng. Không tạo hàng loạt files utils.py, helpers2.py, manager.py, service.py vô nghĩa.
+
+**C. Đủ tham số để cấu hình, không hardcode bí mật:** khóa/API URL vào .env nếu là setting theo môi trường; giá trị sản phẩm đặc thù có thể đặt thành hằng số trong module liên quan. Không biến mọi giá trị thành config nếu chỉ dùng một chỗ.
+
+**D. Code thay đổi nhỏ:** sửa hành vi tại module sở hữu; tránh đụng 10 file nếu một hàm là đủ. PR nên tập trung vào một vấn đề; commit mô tả đúng nội dung.
+
+**E. Tên rõ nghĩa và nhánh ít:** không lạm dụng viết một dòng quá ngắn khi làm giảm khả năng bảo trì; không tạo abstraction để né vài dòng code dễ hiểu. Comment ghi rationale/rủi ro thay vì mô tả điều code đã nói.
+
+**F. Test đúng mức:** có một regression test cho lỗi đã sửa; không mock toàn bộ ứng dụng chỉ để đạt chỉ số coverage. Không thêm test lặp cùng kịch bản.
+
+**G. Giữ tương thích:** giữ format CSV, schema và chữ ký hàm trừ khi có migration; không mất dữ liệu người dùng.
+
+**H. Gỡ bỏ thay vì chồng chất:** khi thay thuật toán/luồng cũ, tìm và xóa phần không dùng, loại import và config thừa. Kiểm tra bằng grep/search và test.
+
+**I. Yêu cầu chưa rõ:** nếu có thể tiếp tục bằng phương án ít rủi ro, nêu giả định và làm phần độc lập; không triển khai công cụ “auto-post” trái phạm vi chỉ vì mong muốn tăng tốc.
+
+**J. Bảo mật và tính trung thực:** không công khai cookie, token, credential, serial/log riêng tư. Không tuyên bố một nút đã thành công khi chỉ hoàn thành bước trung gian.
+
+### Checklist chống code thừa trước khi tạo PR
+
+- [ ] Có thể hoàn thành bằng sửa hàm đang có không?
+- [ ] Mọi file/module/dependency thêm mới đều có người gọi và mục đích cụ thể?
+- [ ] Có đoạn logic lặp, code chết, import thừa, comment lặp, toggle vô dụng không?
+- [ ] Có bất kỳ nút giả, số liệu giả xuất hiện như dữ liệu thật, tính năng “để sau” chưa hoạt động không?
+- [ ] Chỉ các tệp liên quan được sửa? Git diff có quá rộng so với yêu cầu không?
+- [ ] Bản quyền, trạng thái Android NOT_published, bảo mật key, đường dẫn localhost vẫn giữ đúng?
+- [ ] Test tương ứng đã chạy, CI xanh và những phần chưa thử được khai báo rõ?
+- [ ] Tài liệu được cập nhật nếu giao diện/API/quy trình thay đổi?
+
+## 19. Sự cố phổ biến và cách xử lý đúng lớp
+
+| Triệu chứng | Kiểm tra | Nơi sửa nếu là lỗi code |
+|---|---|---|
+| Dashboard không mở | .venv, requirements, cổng localhost:8501, run_dashboard.bat | dashboard.py hoặc lệnh batch |
+| “Missing YOUTUBE_API_KEY” | .env đang ở thư mục gốc, không phải .env.example | cấu hình cục bộ, không commit |
+| YouTube không ra video | scan.log, quota, bộ lọc 72 giờ, API key, mạng | youtube_collector.py |
+| Điểm mọi video thấp/tin cậy thấp | mới có 1 snapshot, baseline thiếu, thời gian | scoring.py |
+| CSV Facebook không nhập | thiếu cột, sai https host, ngày ISO-8601, view âm | import_reels.py |
+| CSV TikTok không hiển thị | 5 cột bắt buộc, số không âm, CSV encoding | ui_helpers.py |
+| AI ý tưởng báo lỗi | Ollama chưa chạy, chưa pull model, URL .env sai | ai_ideas.py / cấu hình |
+| Android unauthorized | mở khóa màn hình, nhấn Allow USB debugging | không phải lỗi code |
+| ADB không tồn tại | cài platform-tools, PATH hoặc ADB_PATH | android_publisher.find_adb() |
+| Có nhiều điện thoại | ngắt máy khác hoặc dùng --serial | connected_device() |
+| File không hiện trên TikTok | chờ Media Scanner, mở Files > Movies/ViralHunter | test thiết bị thật |
+| Chuyển xong chưa thấy TikTok đăng | đây là hành vi đúng: chỉ transfer, phải đăng thủ công | không tự sửa thành auto-post |
+| Video >200 MB bị từ chối trên UI | Streamlit maxUploadSize; CLI có ngưỡng 1 GB | .streamlit/config.toml |
+| Merge lỗi | nhánh đã thay đổi, PR conflict, CI fail | đọc log, xử lý conflict nhỏ nhất |
+
+## 20. Những việc ưu tiên tiếp theo — không được tự động làm nếu chưa giao việc
+
+1. Smoke test thực tế Windows + Android Redmi Note 13; xác nhận file, media gallery, quyền USB, ứng dụng TikTok.
+2. Kiểm tra collector bằng API key thật trong quota, đối chiếu số liệu và trường hợp API fallback.
+3. Bổ sung các test còn thiếu dựa vào **bug thật**, ví dụ parse CSV lỗi hoặc ADB nhiều thiết bị.
+4. Theo dõi chuyển đổi follower từ dữ liệu thật; sau đó mới quyết định điều chỉnh score.
+5. Khi dữ liệu lớn, đo thời gian query trước khi thêm cache, paging, DB migration.
+6. Nếu chủ dự án muốn tự động đăng bằng Android: lập một bản thiết kế riêng về giới hạn kỹ thuật/chính sách/độ tin cậy; không âm thầm đổi hệ thống từ thủ công sang automation.
+
+**Không cần thiết ở giai đoạn hiện tại:** Docker Compose, microservices, cloud database, queue, vector database, crawler đăng nhập TikTok/Facebook, trình duyệt headless hàng loạt, proxy rotation, hệ thống download video nguồn, scheduler mới ngoài Task Scheduler.
+
+## 21. Mẫu yêu cầu chuyển giao cho ChatGPT / Claude (copy nguyên đoạn)
+
+~~~text
+Bạn là kỹ sư chính của dự án Viral Hunter AI.
+
+Repository nguồn sự thật: https://github.com/hoangnam-vb/viral-hunter
+Nhánh: main
+Tài liệu bàn giao phải đọc: PROJECT_HANDOFF.md ở thư mục gốc.
+
+NHIỆM VỤ HIỆN TẠI: [MÔ TẢ YÊU CẦU MỚI TẠI ĐÂY]
+
+YÊU CẦU BẮT BUỘC:
+1. Đọc bản main mới nhất, PROJECT_HANDOFF.md, README.md và các file liên quan trước khi code.
+2. Không viết code thừa ở bất kỳ đâu; không thêm module, thư viện, hàm, lớp, framework khi không cần; sửa đúng điểm thay đổi và tái sử dụng mã hiện có.
+3. Không làm hỏng luồng quét YouTube, nhập Facebook CSV, tính viral score, kiểm duyệt quyền, CSV TikTok, truyền video qua Android.
+4. TikTok phải đăng trong ứng dụng Android của chủ dự án; hệ thống hiện chỉ chuyển file, không tự nhấn Đăng. Đừng tự tuyên bố có tự động đăng.
+5. Không bao giờ đưa .env, API key, cookie, mật khẩu, database, tệp media, log riêng tư lên repository public.
+6. Không tải/đăng lại video YouTube/Facebook không có quyền sử dụng.
+7. Khi thay chức năng, cập nhật test cần thiết và tài liệu đúng phạm vi; chạy unittest và compileall; nêu rõ phần nào chưa thể kiểm tra.
+8. Tạo nhánh riêng, làm PR rõ ràng, xem diff và CI; chỉ gộp main sau khi đã đủ điều kiện và theo quyền được người dùng giao.
+9. Trả lời: các file thay đổi, lý do, test, link PR/commit, hướng dẫn chạy trên Windows/Android. Không hứa kết quả chưa xác minh.
+
+Trước khi sửa, hãy tóm tắt hiểu biết về cấu trúc hiện hành và kế hoạch thay đổi tối giản.
+~~~
+
+**Nếu dùng tài khoản AI không kết nối GitHub:** tải PROJECT_HANDOFF.md và các file mã nguồn mới nhất trong repository, rồi đính kèm vào cuộc trò chuyện. Chỉ tài liệu này **không chứa toàn bộ source code** và không thay thế việc đọc phiên bản mới nhất.
+
+## 22. Cách giữ tài liệu sống sau mỗi lần thay đổi
+
+Khi có thay đổi thật sự ảnh hưởng kiến trúc, tính năng, cấu trúc tệp, cấu hình, schema hoặc giới hạn nền tảng:
+
+1. Đọc code đã merge, đối chiếu **mục 2 (đã/chưa)**, **mục 4 (file map)** và **mục 17 (chỗ sửa)**.
+2. Cập nhật thông tin bị thay đổi, không copy thêm các đoạn cũ thành mục “phiên bản 2” chồng chéo.
+3. Ghi ngắn gọn thay đổi và link commit/PR (nếu cần) trong PR, không thêm nhật ký dài dòng vào tài liệu bàn giao.
+4. Giữ rõ các cam kết **không làm** và các bước **chưa thử nghiệm**.
+5. Không gửi API key, serial cá nhân, nội dung ghi chú riêng hoặc dữ liệu người dùng vào tài liệu này.
+
+---
+
+## 23. Ghi chú cuối cho người tiếp quản
+
+**Ưu tiên người sử dụng:** tăng follower TikTok bằng nội dung có khả năng thành series, không phải kiếm view bằng đăng lại video chưa có quyền.
+
+**Ưu tiên kỹ thuật:** ổn định, code ngắn gọn đúng chỗ, dễ thay đổi trên máy Windows, bảo vệ dữ liệu và tuân thủ quyền nội dung.
+
+**Nguồn sự thật phải luôn kiểm tra lại:** GitHub main + test + tài liệu nền tảng chính thức + thiết bị Android thật. Một AI không được tự suy đoán khả năng chưa có rồi gọi là “đã hoàn thiện”.
+
+**Khẩu quyết phát triển:** *Sửa đúng chỗ — đủ chức năng — không code thừa — test được — bàn giao rõ ràng.*

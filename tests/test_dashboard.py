@@ -40,6 +40,19 @@ class DashboardTest(unittest.TestCase):
         next(button for button in app.button if button.label == label).click().run()
         self.assertEqual(list(app.exception), [])
 
+    def test_radar_reset_and_source_shortcuts(self):
+        app = self.app()
+        app.text_input(key='radar_keyword').set_value('test')
+        app.selectbox(key='radar_age').set_value(168).run()
+        self.click(app, 'Đặt lại')
+        self.assertEqual(app.text_input(key='radar_keyword').value, '')
+        self.assertEqual(app.selectbox(key='radar_age').value, 72)
+        self.click(app, 'Cài đặt quét YouTube')
+        self.assertEqual(app.session_state['navigation'], '⚙️ Cài đặt')
+        app.sidebar.radio[0].set_value('📈 Radar xu hướng').run()
+        self.click(app, 'Nhập Facebook Reels')
+        self.assertEqual(app.session_state['navigation'], '📥 Nhập Facebook Reels')
+
     def test_empty_pages_keep_tabs_without_background_connections(self):
         with patch('app_settings.requests.get') as network, \
              patch('android_publisher.connected_device',

@@ -31,51 +31,72 @@ with diag.monitor('Dashboard'):
                             summary_counts, validated_link)
 
 st.set_page_config(page_title='Viral Hunter AI | Radar xu hướng', page_icon='📡',
-                   layout='wide', initial_sidebar_state='expanded')
+                   layout='wide', initial_sidebar_state='auto')
 
 # All HTML/CSS here is static. Never interpolate untrusted titles, URLs or notes.
 st.markdown('''
 <style>
-.block-container {max-width: 1480px; padding-top: 1.45rem; padding-bottom: 2rem;}
-[data-testid="stSidebar"] {background: #142438;}
-[data-testid="stMetric"] {border: 1px solid #DDE7ED; background: #FFFFFF;
-    padding: 1rem 1.1rem; border-radius: 14px; min-height: 112px;}
-[data-testid="stMetricLabel"] {font-weight: 600; color: #53677A;}
-[data-testid="stMetricValue"] {color: #122B3C;}
-[data-testid="stForm"] {border: 1px solid #E0E8EF; border-radius: 14px;}
-div.stButton > button[kind="primary"] {font-weight: 700;}
-.vh-hero {padding: 1.55rem 1.75rem; border-radius: 18px;
-    background: linear-gradient(116deg, #0C2837 0%, #124D55 67%, #117D73 100%);
-    color: #FFFFFF; margin-bottom: 1.15rem;}
-.vh-hero h1 {font-weight: 760; font-size: 1.85rem; margin: 0 0 .45rem 0; color: #FFFFFF;}
-.vh-hero p {color: #DBEFEC; margin: 0; font-size: .95rem;}
-.vh-badge {display:inline-block; padding:.2rem .55rem; border-radius: 999px;
-    color:#D2F2EA; border: 1px solid #5FA69C; font-size:.75rem; margin-bottom:.7rem;}
-.vh-section-note {color:#5A6D7D; font-size:.91rem; margin-bottom:.75rem;}
-
-[data-testid="stSidebar"] :is(h1,h2,h3,p,label,small) {color:#E2EAF4;}
-[data-testid="stSidebar"] [role="radiogroup"] {gap:.35rem;}
-[data-testid="stSidebar"] [role="radiogroup"] label {padding:.65rem .75rem; border-radius:8px;}
-[data-testid="stSidebar"] [role="radiogroup"] label:hover {background:#253C51;}
-[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {background:#21564F;}
-[data-testid="stSidebar"] button {background:#253C51; color:#FFFFFF; border-color:#476078;}
-[data-testid="stSidebar"] button p {color:#FFFFFF;}
-[data-testid="stSidebar"] hr {border-color:#35495E;}
-[data-testid="stMetric"] {box-shadow:0 2px 8px rgba(20,36,56,.05); border-radius:12px;}
-[data-testid="stMetricValue"] {font-variant-numeric:tabular-nums; font-weight:700;}
-[data-testid="stVerticalBlockBorderWrapper"] {border-radius:12px;}
-[data-testid="stDataFrame"] {border-radius:10px; overflow:hidden;}
-.stButton button, .stDownloadButton button, .stLinkButton a {border-radius:8px; min-height:2.65rem;}
-.stButton button:focus-visible, .stLinkButton a:focus-visible {outline:3px solid #159E91; outline-offset:2px;}
-[data-baseweb="tab-list"] {gap:1rem;}
-[data-baseweb="tab"] {font-weight:600; padding:.75rem .25rem;}
-.vh-brand {font-size:1.25rem; font-weight:800; letter-spacing:.025em; color:#FFFFFF;}
-.vh-brand-sub {font-size:.72rem; color:#A9BBCD; letter-spacing:.09em; margin-top:.35rem;}
+.block-container {max-width:1440px;padding:4rem 4% 2rem}
+[data-testid="stHeader"] {background:#f6f7fc}
+[data-testid="stSidebar"] {background:#16182f;color:white}
+[data-testid="stSidebar"] :is(p,small,label,button) {color:#d4d6ee!important}
+[data-testid="stSidebar"] hr {border-color:#343650;margin:.45rem 0}
+[data-testid="stSidebar"] [role=radiogroup] {gap:5px}
+[data-testid="stSidebar"] [role=radiogroup] label {
+    max-width:none;width:100%;padding:12px;border-radius:10px;cursor:pointer;position:relative}
+[data-testid="stSidebar"] [role=radiogroup] label>div:first-child,
+[data-testid="stSidebar"] [role=radiogroup] label>span+div>div:first-child {
+    position:absolute;opacity:0}
+[data-testid="stSidebar"] [role=radiogroup] label:hover {background:#272944}
+[data-testid="stSidebar"] [role=radiogroup] label:has(:checked) {background:#6446de}
+[data-testid="stSidebar"] label:has(:checked) p {color:white!important;font-weight:600}
+[data-testid="stSidebar"] label:has(:focus-visible) {outline:2px solid white}
+[data-testid="stSidebar"] [role=radiogroup] p {display:flex;align-items:center;gap:12px}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {opacity:1;color:#ccd0e9}
+[data-testid="stSidebar"] [role=radiogroup] {align-items:stretch}
+.vh-brand {display:flex;align-items:center;gap:11px;color:white;font-size:22px;font-weight:750}
+.vh-brand b {color:#baaaff;font-size:14px}
+.vh-brand svg {background:#7254ef;border-radius:11px;padding:6px}
+.vh-hero {border-radius:20px;padding:26px 30px;color:white;position:relative;overflow:hidden;margin-bottom:16px;
+    background:linear-gradient(110deg,#262157,#4732a4 62%,#7955ee)}
+.vh-hero svg {position:absolute;right:0;top:0;height:100%;max-width:38%}
+.vh-hero h1 {color:white;font-size:2rem;letter-spacing:-.025em;padding:8px 0}
+.vh-hero p {color:#ebe8ff;margin:0;font-size:15px;max-width:67%}
+.vh-badge {font-size:12px;letter-spacing:.14em;font-weight:700;text-transform:uppercase;color:#ddd6ff}
+.vh-badge:before {content:"";display:inline-block;background:#64efce;width:8px;height:8px;
+    border-radius:100%;margin-right:10px;box-shadow:0 0 0 4px #64efce22}
+[data-testid="stMetric"],[data-testid="stForm"],.st-key-filters,.st-key-start {
+    background:white;border:1px solid #e4e5f0;border-radius:15px;padding:16px 19px;
+    box-shadow:0 3px 8px #24205205}
+[data-testid="stMetricLabel"] p {color:#545972;font-weight:550}
+[data-testid="stMetricValue"] {font-weight:700;font-variant-numeric:tabular-nums}
+.st-key-summary [data-testid="stMetricLabel"] span[role=img] {
+    color:var(--accent);padding:6px;background:color-mix(in srgb,var(--accent) 10%,white);
+    border-radius:9px;margin-right:6px}
+.st-key-summary [data-testid="stColumn"]:nth-child(1) {--accent:#6948dd}
+.st-key-summary [data-testid="stColumn"]:nth-child(2) {--accent:#df6808}
+.st-key-summary [data-testid="stColumn"]:nth-child(3) {--accent:#00866b}
+.st-key-summary [data-testid="stColumn"]:nth-child(4) {--accent:#3471dd}
+.stButton button[kind="primary"] {background:#6446de;border-color:#6446de;color:white}
+.stButton button[kind="primary"]:hover {background:#5035be}
+[role="tab"][aria-selected="true"] {color:#6446de}
+[data-baseweb="tab-highlight"] {background:#6446de}
+[data-baseweb="tab-list"] {gap:24px}
+[data-baseweb="tab"] p {font-weight:600}
+[data-baseweb="tab-panel"] {padding-top:18px}
+.stButton button,.stDownloadButton button,.stLinkButton a {border-radius:10px;min-height:42px}
+.st-key-start {text-align:left;padding:25px}
+.st-key-start h3 {padding:0;font-size:1.25rem}
 @media(max-width:768px) {
-    .block-container {padding:1rem .85rem 2rem;}
-    .vh-hero {padding:1.1rem;}
-    .vh-hero h1 {font-size:1.4rem;}
-    [data-testid="stMetric"] {min-height:90px; padding:.75rem;}
+    .block-container {padding:3.8rem .9rem 2rem}
+    .vh-hero {padding:18px}
+    .vh-hero h1 {font-size:1.5rem}
+    .vh-hero p {max-width:none;font-size:14px}
+    .vh-hero svg {opacity:.22}
+    .st-key-summary [data-testid="stColumn"] {min-width:45%;flex:1 1 45%}
+    [data-testid="stMetric"] {padding:10px}
+    [data-testid="stMetricLabel"] p {font-size:12px}
+    [data-baseweb="tab-list"] {gap:15px}
 }
 </style>
 ''', unsafe_allow_html=True)
@@ -88,7 +109,19 @@ QUEUE_LABELS = {'idea': 'Ý tưởng', 'production': 'Đang sản xuất',
 
 def hero(title: str, subtitle: str, tag: str) -> None:
     # Values are static strings from the call sites below.
-    st.markdown(f'''<div class="vh-hero"><span class="vh-badge">{tag}</span>
+    st.markdown(f'''<div class="vh-hero"><svg viewBox="0 0 360 160" aria-hidden="true">
+      <defs><linearGradient id="beam"><stop stop-color="#affff3" stop-opacity=".05"/>
+      <stop offset="1" stop-color="#affff3" stop-opacity=".7"/></linearGradient></defs>
+      <g transform="translate(202 80)" fill="none" stroke="#ffffff42">
+      <circle r="32"/><circle r="60"/><circle r="88"/><circle r="116"/><circle r="144"/>
+      <path d="M-158 0H158M0 -80V80M-80 -80L80 80M-80 80L80 -80"/>
+      <path d="M0 0L43 -109A117 117 0 0 1 115 -22Z" fill="url(#beam)" stroke="none"/>
+      <path d="M0 0L115 -22" stroke="#98ffec" stroke-width="2"/>
+      <g fill="#76ffe3" stroke="#76ffe344" stroke-width="9">
+      <circle r="6"/><circle cx="74" cy="-45" r="5"/><circle cx="-54" cy="26" r="4"/></g>
+      <g fill="white"><circle cx="-80" cy="-37" r="4"/><circle cx="45" cy="39" r="4"/>
+      <circle cx="112" cy="30" r="3"/><circle cx="-108" cy="44" r="3"/></g></g></svg>
+      <span class="vh-badge">{tag}</span>
       <h1>{title}</h1><p>{subtitle}</p></div>''', unsafe_allow_html=True)
 
 
@@ -100,61 +133,79 @@ def safe_source_button(label: str, url: str, hosts=()) -> None:
         st.caption('Liên kết nguồn chưa hợp lệ; không thể mở trực tiếp.')
 
 
-def radar_page(db) -> None:
-    hero('Radar video đang lên xu hướng',
-         'Săn tín hiệu tăng trưởng, chọn ý tưởng và duyệt quyền sử dụng trước khi sản xuất.',
-         '01 / Khám phá')
+def reset_filters():
+    for name in ('keyword', 'age', 'platform', 'min_score', 'confidence', 'rights'):
+        st.session_state.pop('radar_' + name, None)
 
-    top_left, top_right = st.columns([3, 1])
-    top_left.caption('KHÁM PHÁ / RADAR')
-    top_right.button('Mở cài đặt quét', use_container_width=True,
-                     on_click=lambda: st.session_state.update(navigation='⚙️ Cài đặt'))
+
+def radar_page(db):
+    hero('Radar xu hướng',
+         'Tìm video tăng trưởng nhanh trên YouTube Shorts và Facebook Reels.',
+         'Khám phá · Việt Nam')
+    summary = st.container(key='summary')
     selected_summary = st.empty()
     table_tab, review_tab, ideas_tab, guide_tab = st.tabs(
-        ['📊 Bảng xếp hạng', '🔎 Chi tiết & kiểm duyệt', '✨ Ý tưởng mới', 'ℹ️ Hướng dẫn'])
+        [':material/leaderboard: Bảng xếp hạng', ':material/fact_check: Kiểm duyệt',
+         ':material/auto_awesome: Ý tưởng mới', ':material/help: Hướng dẫn'])
     selected = None
     with table_tab:
-        with st.container(border=True):
-            c1, c2, c3, c4 = st.columns([1.2, 1, 1, 1], gap='small')
+        with st.container(key="filters"):
+            c1, c2, c3, c4 = st.columns([1.6, 1, 1, 1], gap='small')
             with c1:
-                keyword = st.text_input('Tìm tiêu đề, kênh, chủ đề', placeholder='Ví dụ: thú cưng, hài hước...')
+                keyword = st.text_input('Tìm video, kênh hoặc chủ đề', key='radar_keyword', placeholder='Ví dụ: thú cưng, hài hước...')
             with c2:
-                age = st.selectbox('Đăng trong', [24, 72, 168], index=1,
+                age = st.selectbox('Đăng trong', [24, 72, 168], key='radar_age', index=1,
                                    format_func=lambda hours: f'{hours} giờ gần đây')
             with c3:
-                platform = st.selectbox('Nền tảng', ['all', 'youtube', 'facebook'],
+                platform = st.selectbox('Nền tảng', ['all', 'youtube', 'facebook'], key='radar_platform',
                                         format_func=lambda value: {'all': 'Tất cả',
                                             'youtube': 'YouTube', 'facebook': 'Facebook'}[value])
             with c4:
-                min_score = st.selectbox('Điểm tối thiểu', [0, 45, 65, 80], index=0,
+                min_score = st.selectbox('Điểm tối thiểu', [0, 45, 65, 80], key='radar_min_score', index=0,
                                          format_func=lambda value: f'Từ {value} điểm')
-            f1, f2 = st.columns(2)
-            with f1:
-                confidence = st.selectbox('Độ tin cậy', ['all', 'measured', 'high'],
-                                          format_func=lambda value: {'all': 'Tất cả dữ liệu',
-                                              'measured': 'Đã đo tăng trưởng',
-                                              'high': 'Tin cậy ≥70%'}[value])
-            with f2:
-                rights = st.selectbox('Tình trạng bản quyền', ['all', *RIGHTS_LABELS],
-                                      format_func=lambda value: 'Tất cả quyền' if value == 'all'
-                                      else RIGHTS_LABELS[value])
+            advanced, reset = st.columns([3, 1])
+            with advanced.expander('Bộ lọc nâng cao', icon=':material/tune:'):
+                f1, f2 = st.columns(2)
+                with f1:
+                    confidence = st.selectbox('Độ tin cậy', ['all', 'measured', 'high'], key='radar_confidence',
+                                              format_func=lambda value: {'all': 'Tất cả dữ liệu',
+                                                  'measured': 'Đã đo tăng trưởng',
+                                                  'high': 'Tin cậy ≥70%'}[value])
+                with f2:
+                    rights = st.selectbox('Tình trạng bản quyền', ['all', *RIGHTS_LABELS], key='radar_rights',
+                                          format_func=lambda value: 'Tất cả quyền' if value == 'all'
+                                          else RIGHTS_LABELS[value])
+            reset.button('Đặt lại', icon=':material/restart_alt:', on_click=reset_filters,
+                         use_container_width=True)
 
         all_cards = compute_cards(db, max_age_h=age)
         cards = filter_candidates(all_cards, keyword=keyword, platform=platform,
                                   rights=rights, confidence=confidence, min_score=min_score)
         stats = summary_counts(cards)
-        a, b, c, d = st.columns(4, gap='small')
-        a.metric('Video phù hợp', stats['total'])
-        b.metric('Tiềm năng ≥65 điểm', stats['promising'])
-        c.metric('Có tăng trưởng đo được', stats['measured'])
-        d.metric('Cần xác minh quyền', stats['rights_pending'])
-        st.caption('Điểm viral là ước tính thử nghiệm, không bảo đảm lên xu hướng trên TikTok. '
-                   'Facebook và YouTube có cách tính lượt xem khác nhau.')
+        a, b, c, d = summary.columns(4, gap='small')
+        a.metric(':material/video_library: Video phù hợp', stats['total'])
+        b.metric(':material/local_fire_department: Từ 65 điểm', stats['promising'])
+        c.metric(':material/trending_up: Đã đo tăng trưởng', stats['measured'])
+        d.metric(':material/shield: Cần xác minh quyền', stats['rights_pending'])
 
         if not cards:
-            st.info('Chưa có video phù hợp. Thử mở rộng bộ lọc hoặc cấu hình YouTube trong '
-                    'Cài đặt → YouTube API rồi bấm Quét YouTube ngay. Facebook Reels cần nhập CSV hợp lệ.')
+            with st.container(key='start'):
+                if all_cards:
+                    st.subheader('Không có video khớp với bộ lọc')
+                    st.write('Thử từ khóa khác hoặc đặt lại bộ lọc.')
+                else:
+                    st.subheader('Chưa có video trong khoảng thời gian này')
+                    st.write('Chọn khoảng thời gian dài hơn hoặc thêm dữ liệu từ một trong hai nguồn.')
+                    left, right = st.columns(2)
+                    left.button('Cài đặt quét YouTube', icon=':material/play_circle:', type='primary',
+                                use_container_width=True,
+                                on_click=lambda: st.session_state.update(navigation='⚙️ Cài đặt'))
+                    right.button('Nhập Facebook Reels', icon=':material/upload_file:',
+                                 use_container_width=True,
+                                 on_click=lambda: st.session_state.update(navigation='📥 Nhập Facebook Reels'))
         else:
+            st.caption('Điểm viral là ước tính, không bảo đảm lên xu hướng trên TikTok. '
+                       'Facebook và YouTube có cách tính lượt xem khác nhau.')
             st.subheader(f'Danh sách ưu tiên · {len(cards)} video')
             df = pd.DataFrame(candidate_rows(cards))
             event = st.dataframe(
@@ -561,23 +612,24 @@ except (OSError, UnicodeError):
     st.error('Không đọc được .env. Kiểm tra quyền đọc và mã hóa UTF-8.')
 
 with st.sidebar:
-    st.markdown('<div class="vh-brand">VIRAL HUNTER AI</div><div class="vh-brand-sub">TREND INTELLIGENCE · VIỆT NAM</div>', unsafe_allow_html=True)
+    st.markdown('''<div class="vh-brand"><svg width="38" height="38" viewBox="0 0 24 24"
+      fill="none" stroke="white" stroke-width="2" stroke-linecap="round">
+      <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/>
+      <path d="M12 12L22 2"/></svg>Viral Hunter <b>AI</b></div>''', unsafe_allow_html=True)
     st.divider()
-    page = st.radio('Điều hướng',
-                    ['📈 Radar xu hướng', '📥 Nhập Facebook Reels',
-                     '🎬 Content Queue', '🎯 Phân tích TikTok', '📱 Đăng qua Android',
-                     '⚙️ Cài đặt', '🩺 Chẩn đoán hệ thống', '🚨 Trung tâm lỗi'], key='navigation', label_visibility='collapsed')
+    icons = ['radar', 'upload_file', 'movie', 'monitoring', 'smartphone',
+             'settings', 'vital_signs', 'bug_report']
+    pages = ['📈 Radar xu hướng', '📥 Nhập Facebook Reels', '🎬 Content Queue',
+             '🎯 Phân tích TikTok', '📱 Đăng qua Android', '⚙️ Cài đặt',
+             '🩺 Chẩn đoán hệ thống', '🚨 Trung tâm lỗi']
+    page = st.radio('Điều hướng', pages, key='navigation', label_visibility='collapsed',
+                    format_func=lambda item: f":material/{icons[pages.index(item)]}: {item.split(' ', 1)[1]}")
     st.divider()
-    st.caption('**Quy trình:** Radar → Content Queue → Chuyển Android → Xác nhận đăng.')
-    st.caption('Ứng dụng chạy trên máy của bạn; không tự đăng TikTok.')
-    st.caption('KẾT NỐI HỆ THỐNG')
     if configured_youtube_key(config['YOUTUBE_API_KEY']):
-        st.success('YouTube · Đã cấu hình key')
+        st.caption(':green[●] YouTube · Đã cấu hình')
     else:
-        st.warning('YouTube · Chưa cấu hình key')
-    if page != '⚙️ Cài đặt':
-        st.button('⚙️ Mở cài đặt', use_container_width=True,
-                  on_click=lambda: st.session_state.update(navigation='⚙️ Cài đặt'))
+        st.caption(':orange[●] YouTube · Chưa có khóa API')
+    st.caption('Dữ liệu lưu trên máy của bạn. Bạn tự xác nhận đăng trên TikTok.')
 
 with diag.monitor(page):
     if page == '🩺 Chẩn đoán hệ thống':

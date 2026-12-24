@@ -22,7 +22,7 @@ jobs:
       - name: Compile source
         run: python -m compileall -q .
   bootstrap-syntax:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Validate Windows installer PowerShell syntax

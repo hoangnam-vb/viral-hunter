@@ -1,6 +1,10 @@
 """In-app connection settings and official setup guides."""
 from __future__ import annotations
 
+import subprocess
+import sys
+from pathlib import Path
+
 import streamlit as st
 
 from app_settings import (check_ollama_connection, check_youtube_connection,
@@ -74,7 +78,22 @@ def render_settings_page() -> None:
                              help='Chỉ xóa trên máy này; không thu hồi key trong Google Cloud.'):
                     _save({'YOUTUBE_API_KEY': ''}, 'Đã xóa key YouTube trên máy.', 'youtube_check')
             _check_result('youtube_check')
-            st.caption('Sau khi kết nối thành công, chạy run_scan.bat để lấy dữ liệu YouTube.')
+            if st.button('Quét YouTube ngay', disabled=not has_key, type='primary'):
+                with st.spinner('Đang thu thập dữ liệu YouTube...'):
+                    try:
+                        root = Path(__file__).resolve().parent
+                        result = subprocess.run(
+                            [sys.executable, str(root / 'youtube_collector.py'),
+                             '--mode', 'both', '--max-terms', '8'],
+                            cwd=root, stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL, timeout=600, check=False)
+                        if result.returncode == 0:
+                            st.success('Đã quét xong. Mở Radar để xem dữ liệu.')
+                        else:
+                            st.error('Quét thất bại. Kiểm tra key, hạn mức API và kết nối mạng.')
+                    except (OSError, subprocess.TimeoutExpired):
+                        st.error('Không thể hoàn tất quét. Vui lòng thử lại.')
+
             st.caption('Key nằm trong .env riêng trên máy, không được mã hóa và không đưa lên GitHub. '
                        'Không chia sẻ tệp này hoặc ảnh chụp chứa key.')
 

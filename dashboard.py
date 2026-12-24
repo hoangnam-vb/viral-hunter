@@ -121,7 +121,7 @@ def radar_page(db) -> None:
 
         if not cards:
             st.info('Chưa có video phù hợp. Thử mở rộng bộ lọc hoặc cấu hình YouTube trong '
-                    'Cài đặt rồi chạy run_scan.bat. Facebook Reels cần nhập CSV hợp lệ.')
+                    'Cài đặt → YouTube API rồi bấm Quét YouTube ngay. Facebook Reels cần nhập CSV hợp lệ.')
         else:
             st.subheader(f'Danh sách ưu tiên · {len(cards)} video')
             df = pd.DataFrame(candidate_rows(cards))
@@ -425,7 +425,7 @@ def android_page(db) -> None:
                     '3. Mở khóa điện thoại và xác nhận cho phép máy tính này gỡ lỗi.\n'
                     '4. Bấm **Kiểm tra kết nối Android**, rồi chuyển sang tab Chuyển video.')
         st.caption('Trình khởi động đã chuẩn bị ADB. Nếu cần đổi đường dẫn, mở Cài đặt. '
-                   'Có thể chạy check_android.bat để kiểm tra riêng.')
+                   'Không cần chạy tệp kiểm tra riêng.')
         if st.button('Kiểm tra kết nối Android', key='check_android_connection', type='primary'):
             try:
                 device = connected_device()

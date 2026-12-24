@@ -8,8 +8,9 @@ class OneClickLauncherTest(unittest.TestCase):
     def test_entrypoints_use_same_bootstrap(self):
         starter = (ROOT / 'START_VIRAL_HUNTER.bat').read_text()
         self.assertIn('bootstrap_windows.ps1', starter)
-        for file in ('setup_windows.bat', 'run_dashboard.bat'):
-            self.assertIn('START_VIRAL_HUNTER.bat', (ROOT / file).read_text())
+        self.assertEqual({p.name for p in ROOT.glob('*.bat')}, {'START_VIRAL_HUNTER.bat'})
+        self.assertIn('--scan', starter)
+        self.assertIn('Quét YouTube ngay', (ROOT / 'settings_page.py').read_text(encoding='utf-8'))
 
     def test_checksum_and_trusted_sources(self):
         script = (ROOT / 'bootstrap_windows.ps1').read_text()

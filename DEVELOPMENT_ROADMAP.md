@@ -247,3 +247,10 @@ Bạn là kỹ sư tiếp quản Viral Hunter AI. Repository: https://github.com
 - `app_settings.py` lưu vào `.env` cục bộ, bảo toàn `DB_PATH`/trường khác và áp dụng cấu hình đang chạy. Key không điền sẵn vào UI, thông báo kết nối không lộ key; `.env` bị bỏ qua bởi Git nhưng không mã hóa. `settings_page.py` giữ hướng dẫn và liên kết chính thức.
 - Sáu màn hình của dashboard được chia tab theo công việc; không thêm dependency, schema hay dịch vụ mới. Các luồng Content Queue và chuyển Android vẫn giữ ý nghĩa `transferred` khác `posted`.
 - PR #5 đã gộp vào main sau khi CI của SHA cuối đạt; bằng chứng kiểm thử và commit nằm trong bảng nhật ký. Chưa xác nhận cài đặt thực tế Windows, API key của người dùng, Ollama của người dùng hoặc điện thoại Android thật. **S1 Growth Tracker V1 vẫn CHƯA BẮT ĐẦU**.
+
+
+## 2026-12-24 — Một BAT duy nhất
+
+- Chỉ giữ `START_VIRAL_HUNTER.bat` ở thư mục gốc; bỏ bốn BAT cũ. Các hướng dẫn lịch sử nhắc đến BAT cũ đã được thay thế bởi quy trình này.
+- Quét YouTube: Cài đặt → YouTube API → Quét YouTube ngay; kiểm tra Android trong Dashboard. Lịch Task Scheduler cũ cần đổi sang `START_VIRAL_HUNTER.bat --scan` (sau lần khởi động đầu tiên).
+- Không thêm thư viện hoặc thay đổi database. Phạm vi độc lập với S1. Nghiệm thu: một BAT, mở Dashboard, quét và kiểm tra Android từ giao diện. Kiểm thử Windows thực tế còn chờ; PR/CI cần xác minh trước merge.

@@ -17,13 +17,13 @@ The launcher runs `bootstrap_windows.ps1`, which:
 3. Downloads **Android SDK Platform Tools** (ADB) from Google's official HTTPS URL if not already installed.
 4. Creates local `.env` from `.env.example` without overwriting any existing API key, initializes SQLite and opens the local Streamlit dashboard. Subsequent launches skip completed installation steps.
 
-**You still need to:** provide a YouTube Data API key for live YouTube scanning. Open **Cài đặt → YouTube API** in the dashboard, paste your own key, press **Lưu key YouTube**, then **Kiểm tra YouTube**. The app opens and manages content without the key, but it cannot collect YouTube data until one is provided. To collect immediately, run `run_scan.bat` after saving the key; scheduled scans remain an optional separate setup.
+**You still need to:** provide a YouTube Data API key for live YouTube scanning. Open **Cài đặt → YouTube API** in the dashboard, paste your own key, press **Lưu key YouTube**, then **Kiểm tra YouTube**. The app opens and manages content without the key, but it cannot collect YouTube data until one is provided. To collect immediately, click **Quét YouTube ngay** in Settings after saving the key; scheduled scans remain an optional separate setup.
 
 **On Android:** the installer provides ADB, but you must unlock and authorize USB debugging on your own phone; the actual TikTok Post action remains manual. No auto-posting, rooting or privilege escalation.
 
 **Optional AI:** Ollama and its multi-GB models are **not** silently downloaded as part of startup. The app's existing local AI idea feature still requires Ollama to be installed separately if you want to use it. This keeps one-click startup lightweight and predictable.
 
-**Troubleshooting:** requires Windows 10/11 (64-bit x64/ARM64), internet on first launch and permission to write to the extracted folder. If a network request or certificate/hash check fails, setup stops with a message; rerun the same launcher after fixing the problem. Do not run it from inside an unextracted ZIP. Use `run_dashboard.bat` or `setup_windows.bat` only for compatibility; both now call the same one-click entry point.
+**Troubleshooting:** requires Windows 10/11 (64-bit x64/ARM64), internet on first launch and permission to write to the extracted folder. If a network request or certificate/hash check fails, setup stops with a message; rerun the same launcher after fixing the problem. Do not run it from inside an unextracted ZIP. Only `START_VIRAL_HUNTER.bat` remains.
 
 ## Configure connections inside the app
 
@@ -50,7 +50,7 @@ The app requests public metadata, so it needs an API key, not a Google password 
 
 ## Automation on Windows
 
-Open Task Scheduler -> Create Task -> Triggers -> New -> Daily, repeat every 3 hours for 1 day -> Actions -> Start a program -> select the full path of `run_scan.bat` -> Start in: enter the project folder -> Settings: do not start a new instance if already running. Use an account with local file write access. Windows must be on and connected to the internet for scheduled scans.
+Open Task Scheduler -> Create Task -> Triggers -> New -> Daily, repeat every 3 hours for 1 day -> Actions -> Start a program -> select the full path of `START_VIRAL_HUNTER.bat` and set arguments to `--scan` -> Start in: enter the project folder -> Settings: do not start a new instance if already running. Use an account with local file write access. Windows must be on and connected to the internet for scheduled scans.
 
 At 8 scans/day x 8 searches each, planned discovery is 64 `search.list` calls/day, under the default 100-calls/day search bucket as documented in December 2026. Manual extra scans, retries and other apps using the same project can increase usage. Check actual quotas in Google Cloud.
 
@@ -111,7 +111,7 @@ Your requirement is respected: **TikTok publishing happens in the Android TikTok
 1. The one-click launcher downloads official [Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools) into the project's `platform-tools/` folder. If using a different installation, enter the full path to `adb.exe` in **Cài đặt → Android / ADB** and save; leaving it empty restores automatic discovery.
 2. On Redmi Note 13: Settings -> About phone -> Detailed info and specs -> tap OS/MIUI version multiple times until Developer options are enabled. Go to Settings -> Additional settings -> Developer options -> enable **USB debugging**. Exact labels may differ with HyperOS/MIUI version.
 3. Connect the phone using a USB **data** cable. Unlock the phone and approve the **Allow USB debugging?** prompt for your trusted PC. Do not enable bootloader unlocking, rooting or security-disable options.
-4. Double-click `check_android.bat`. It should show your phone's actual model and serial. If you see `unauthorized`, look at the phone screen and authorize. If empty, try a known data-capable cable or a different USB port.
+4. Open **Đăng qua Android → Kết nối** and click **Kiểm tra kết nối Android**. It should show your phone's actual model and serial. If you see `unauthorized`, look at the phone screen and authorize. If empty, try a known data-capable cable or a different USB port.
 5. Start the dashboard and open **Đăng qua Android → Kết nối** to check the phone. In **Chuyển video**, upload an **original/authorized MP4**, enter your caption and verify rights, then click **Chuyển video sang Android**. The **Sau khi chuyển** tab explains the remaining phone steps.
 6. TikTok on the Android phone -> press `+` -> Upload -> choose the video from the phone media library (`Internal storage/Movies/ViralHunter` if browsing via Files) -> review details -> **you press Post manually**. The caption is also stored beside the video as a UTF-8 `_caption.txt` for reference. Some Android devices may need time to index a newly transferred video.
 7. After a successful transfer, the PC records `local_data/android_handoffs.jsonl` with state `transferred_to_phone_NOT_published`. This is NOT an attestation that TikTok has received/published anything. Update publishing status yourself after confirming the post and save its TikTok link.
@@ -152,7 +152,7 @@ The Streamlit dashboard has six sections in the sidebar. Long screens are split 
 
 The visual system uses a light, high-contrast teal/navy theme. Radar keeps accent-insensitive Vietnamese search, platform, age, score, confidence and rights filters; a selectable ranking table; compact KPIs; CSV export; and a per-video editorial review form. Select a video in **Bảng xếp hạng** before opening its detail or idea tab. After saving a review the page updates automatically.
 
-- Open the dashboard with `run_dashboard.bat` on Windows after completing setup.
+- Open the dashboard with `START_VIRAL_HUNTER.bat` on Windows after completing setup.
 - `ui_helpers.py` contains testable filtering, safe-link handling and TikTok analytics validation.
 - `settings_page.py` contains the settings UI and official setup guides; `app_settings.py` handles local persistence, input validation and explicit connection checks. No new dependencies or database tables are required for this update.
 - `.streamlit/config.toml` defines the local visual theme (no credentials).

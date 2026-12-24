@@ -682,3 +682,10 @@ Tính năng Content Queue được chủ dự án yêu cầu triển khai theo h
 - Chỉ giữ `START_VIRAL_HUNTER.bat` ở thư mục gốc; bỏ bốn BAT cũ. Các hướng dẫn lịch sử nhắc đến BAT cũ đã được thay thế bởi quy trình này.
 - Quét YouTube: Cài đặt → YouTube API → Quét YouTube ngay; kiểm tra Android trong Dashboard. Lịch Task Scheduler cũ cần đổi sang `START_VIRAL_HUNTER.bat --scan` (sau lần khởi động đầu tiên).
 - Không thêm thư viện hoặc thay đổi database. Phạm vi độc lập với S1. Nghiệm thu: một BAT, mở Dashboard, quét và kiểm tra Android từ giao diện. Kiểm thử Windows thực tế còn chờ; PR/CI cần xác minh trước merge.
+
+
+## 2026-12-24 — UI thương mại (đợt 1)
+
+- Cải thiện theme, sidebar, KPI, nút, tab, bảng và khoảng cách trên màn hình nhỏ; thêm lối tắt đến cài đặt quét từ Radar.
+- Không thêm dependency, không đổi database, không đổi launcher hoặc logic nghiệp vụ. Không triển khai giai đoạn khác.
+- Nghiệm thu: kiểm tra trực quan sáu trang, desktop/mobile, điều hướng, trạng thái key, quét và Android. Chưa kiểm thử trực quan hoặc xác minh CI; cần thực hiện trước khi đánh dấu hoàn tất.

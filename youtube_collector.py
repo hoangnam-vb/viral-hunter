@@ -1,7 +1,9 @@
 """YouTube API v3 official endpoints; no video download or scraping."""
 from __future__ import annotations
 
+import diagnostics as diag
 import argparse
+import time
 import re
 import sys
 from datetime import datetime, timedelta, timezone
@@ -19,15 +21,24 @@ QUERIES = [
 
 
 def get(session, url, params):
+    endpoint = next((path for path in ('/search','/videos','/videos:batchGetStats')
+                     if url == API + path), '')
+    info = dict(endpoint='/youtube/v3' + endpoint, method='GET', timeout=25)
+    start = time.monotonic()
     try:
         resp = session.get(url, params=params, timeout=25, allow_redirects=False)
-    except requests.RequestException:
+    except requests.RequestException as exc:
+        diag.event('YouTube', exc=exc, ms=round((time.monotonic()-start)*1000), **info)
         raise RuntimeError('Không kết nối được YouTube. Kiểm tra mạng rồi thử lại.') from None
+    info.update(ms=round((time.monotonic()-start)*1000), **diag.response_info(resp))
     if resp.status_code != 200:
-        raise RuntimeError(youtube_error_message(resp))
+        message = youtube_error_message(resp)
+        diag.event('YouTube', message=message, **info)
+        raise RuntimeError(message)
     try:
         return resp.json()
-    except ValueError:
+    except ValueError as exc:
+        diag.event('YouTube', 'INVALID_JSON', exc=exc, **info)
         raise RuntimeError('YouTube trả dữ liệu không hợp lệ. Vui lòng thử lại.') from None
 
 
@@ -122,6 +133,7 @@ def run(key, db, mode='both', max_terms=8):
             st=item.get('statistics',{})
             add_snapshot(db,row['id'],int(st.get('viewCount',0)),st.get('likeCount'),st.get('commentCount'))
         db.commit()
+    diag.event('YouTube', 'SCAN_DONE', f'Đã quét xong. Ghi nhận {newcount} ứng viên.', level='INFO')
     print(f'Finished: {newcount} candidates recorded, {len(refresh_ids)} tracked videos in scope.')
 
 
@@ -132,6 +144,7 @@ def main():
     args=p.parse_args()
     key=load_settings()['YOUTUBE_API_KEY']
     if not configured_youtube_key(key):
+        diag.event('YouTube', 'API_NOT_CONFIGURED')
         raise SystemExit('Chưa có YouTube API key hợp lệ. Mở Cài đặt → YouTube API trong phần mềm để nhập và kiểm tra key.')
     db=connect();initialize(db)
     run(key,db,args.mode,max(0,min(8,args.max_terms)))
@@ -143,4 +156,6 @@ def main():
     db.commit()
     db.close()
 
-if __name__=='__main__':main()
+if __name__ == '__main__':
+    with diag.monitor('youtube_collector'):
+        main()

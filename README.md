@@ -173,3 +173,26 @@ The dashboard now includes **🎬 Content Queue** between Facebook import and Ti
 **Source retention:** YouTube reference rows may expire under data-retention rules. The queue keeps your independently written idea even when its source row is removed; its optional source link then disappears. Do not use a source reference as proof of reuse permission. The queue is a small extension of `core.py` and `dashboard.py`, with SQLite only; no new services, frameworks, or dependencies were added.
 
 **Test:** `python -m unittest discover -s tests -v`. See the current PR/CI results for the test count and validation evidence; logic tests do not replace a physical Windows/Android smoke test.
+
+## System Diagnostics V1 · 24/12/2026
+
+Chạy **START_VIRAL_HUNTER.bat** rồi mở **🩺 Chẩn đoán hệ thống**. Chọn **Kiểm tra toàn bộ hệ thống**
+hoặc chỉ thử một dịch vụ trong **Kết nối API**. Kiểm tra YouTube dùng hạn mức. Ollama chỉ liệt kê
+model. Android chỉ liệt kê trạng thái thiết bị. TikTok và Facebook nhận CSV thủ công.
+Kiểm tra lại sau khi sửa lỗi hoặc đổi cấu hình. Màu xanh thể hiện kết quả lần kiểm tra đã ghi nhận.
+
+Lọc **Nhật ký hệ thống**, chọn sự kiện rồi mở **Chẩn đoán lỗi chi tiết**. Trong **Báo cáo hỗ trợ kỹ thuật**,
+chọn **Chuẩn bị báo cáo** để tải TXT, JSON, CSV hoặc AI.txt. Biểu tượng sao chép trên khối mã
+sao chép nội dung. Đọc lại báo cáo trước khi chia sẻ. Ứng dụng không tự gửi nhật ký.
+
+Log tại `local_data/logs/` gồm system.log, startup.log và launcher.log dự phòng, mỗi loại khoảng
+5 MiB/tệp và tối đa ba bản xoay vòng. Nếu không thể ghi, có thể chỉ thấy lỗi trên cửa sổ launcher.
+Xem mục System Diagnostics V1 cuối PROJECT_HANDOFF.md để biết thay đổi, kiểm thử và giới hạn.
+
+### 🚨 Trung tâm lỗi
+
+Trong thanh bên, mở **Trung tâm lỗi** để tìm lỗi và cảnh báo trên toàn bộ nhật ký còn lưu,
+50 sự kiện mỗi trang. Chọn **Chỉ API**, YouTube hoặc Ollama, lọc theo ngày, mức độ và từ khóa.
+Chọn **Xem chi tiết sự cố** để đọc hướng dẫn, xem chuỗi lời gọi và tải JSON đã lọc.
+Nút kiểm tra YouTube dùng hạn mức. Kiểm tra kết nối thành công chưa xác nhận thao tác quét
+hoặc tạo ý tưởng thành công. Dùng **Tải lại nhật ký** để cập nhật danh sách.

@@ -17,7 +17,8 @@ import streamlit as st
 from ai_ideas import suggest_original_idea
 from android_publisher import (AndroidDeviceError, connected_device,
                                open_tiktok_on_phone, stage_video)
-from core import connect, initialize, update_review
+from core import (connect, initialize, update_review, create_queue_item,
+                  list_queue_items, update_queue_item, record_android_transfer)
 from import_reels import import_rows
 from scoring import compute_cards
 from ui_helpers import (PLATFORM_LABELS, RIGHTS_LABELS, TIKTOK_LABELS,
@@ -48,6 +49,11 @@ div.stButton > button[kind="primary"] {font-weight: 700;}
 .vh-section-note {color:#5A6D7D; font-size:.91rem; margin-bottom:.75rem;}
 </style>
 ''', unsafe_allow_html=True)
+
+
+QUEUE_LABELS = {'idea': 'Ý tưởng', 'production': 'Đang sản xuất',
+                'ready': 'Sẵn sàng', 'transferred': 'Đã chuyển Android',
+                'posted': 'Đã đăng (tự xác nhận)'}
 
 
 def hero(title: str, subtitle: str, tag: str) -> None:
@@ -179,6 +185,17 @@ def radar_page(db) -> None:
                         st.error(f'Không kết nối được Ollama: {exc}')
             if 'idea_result' in st.session_state and st.session_state['idea_result'][0] == selected['id']:
                 st.markdown(st.session_state['idea_result'][1])
+            with st.form(key=f"queue_from_radar_{selected['id']}"):
+                st.markdown('**Thêm ý tưởng mới vào Content Queue**')
+                draft_title = st.text_input('Tên ý tưởng gốc của bạn',
+                    placeholder='Ví dụ: Tự thử một mẹo thú vị để kiểm chứng')
+                if st.form_submit_button('＋ Lưu ý tưởng vào hàng đợi'):
+                    try:
+                        create_queue_item(db, draft_title, selected['topic'], selected['id'])
+                        st.toast('Đã thêm vào Content Queue', icon='✅')
+                        st.rerun()
+                    except ValueError as exc:
+                        st.error(str(exc))
     with form:
         with st.form(key=f"review_{selected['id']}", border=True):
             st.markdown('**Phiếu kiểm duyệt nội dung**')
@@ -212,6 +229,79 @@ def radar_page(db) -> None:
                     st.rerun()
                 except ValueError as exc:
                     st.error(str(exc))
+
+
+
+def queue_page(db) -> None:
+    hero('Content Queue · Hàng đợi TikTok',
+         'Từ ý tưởng gốc đến đăng bằng Android. Không tự động đăng hoặc sử dụng video nguồn.',
+         '02 / Quản lý sản xuất')
+    with st.expander('＋ Thêm ý tưởng độc lập', expanded=False):
+        with st.form('new_queue_item'):
+            title = st.text_input('Tên ý tưởng / video mới')
+            topic = st.text_input('Chủ đề / series', value='general')
+            if st.form_submit_button('Thêm vào hàng đợi', type='primary'):
+                try:
+                    create_queue_item(db, title, topic)
+                    st.toast('Đã thêm ý tưởng', icon='✅')
+                    st.rerun()
+                except ValueError as exc:
+                    st.error(str(exc))
+
+    items = list_queue_items(db)
+    k1, k2, k3 = st.columns(3)
+    k1.metric('Tổng ý tưởng', len(items))
+    k2.metric('Chưa đăng', sum(q['status'] != 'posted' for q in items))
+    k3.metric('Đã đăng · tự xác nhận', sum(q['status'] == 'posted' for q in items))
+    if not items:
+        st.info('Chưa có ý tưởng. Chọn một video trong Radar hoặc tạo ý tưởng mới ở đây.')
+        return
+    filter_status = st.selectbox('Lọc trạng thái', ['all', *QUEUE_LABELS],
+                                 format_func=lambda s: 'Tất cả' if s == 'all' else QUEUE_LABELS[s])
+    visible = [q for q in items if filter_status == 'all' or q['status'] == filter_status]
+    df = pd.DataFrame([{
+        'ID': q['id'], 'Ý tưởng': q['title'], 'Series': q['topic'],
+        'Trạng thái': QUEUE_LABELS[q['status']],
+        'Nguồn': q['source_platform'] or 'Tự tạo',
+        'Cập nhật (UTC)': q['updated_at'], 'Link TikTok': q['tiktok_url'],
+    } for q in visible])
+    event = st.dataframe(df, hide_index=True, use_container_width=True, height=330,
+                         on_select='rerun', selection_mode='single-row', key='queue_table',
+                         column_config={'Link TikTok': st.column_config.LinkColumn('Link TikTok')})
+    selected_rows = event.selection.rows
+    index = selected_rows[0] if selected_rows and selected_rows[0] < len(visible) else 0
+    item = visible[index] if visible else None
+    if not item:
+        return
+    st.subheader(f'Chi tiết #{item["id"]}')
+    if item['source_url']:
+        st.caption('Video nguồn chỉ để tham khảo xu hướng, không mặc định có quyền tái sử dụng.')
+        safe_source_button('Mở video tham khảo', item['source_url'],
+                           ('youtube.com', 'youtu.be') if item['source_platform'] == 'youtube'
+                           else ('facebook.com', 'fb.watch'))
+    if item['remote_video']:
+        st.caption('Đã chuyển vào điện thoại (không đồng nghĩa đã đăng):')
+        st.code(item['remote_video'], language='text')
+    with st.form(key=f'queue_edit_{item["id"]}'):
+        title = st.text_input('Tiêu đề ý tưởng / video', value=item['title'])
+        topic = st.text_input('Chủ đề / series', value=item['topic'])
+        caption = st.text_area('Caption / hashtag cho video do bạn sản xuất',
+                               value=item['caption'], max_chars=4000)
+        status = st.selectbox('Trạng thái', list(QUEUE_LABELS),
+                              index=list(QUEUE_LABELS).index(item['status']),
+                              format_func=lambda s: QUEUE_LABELS[s])
+        tiktok_url = st.text_input('Link TikTok sau khi bạn đã đăng',
+                                   value=item['tiktok_url'],
+                                   help='Chỉ đánh dấu Đã đăng khi bạn tự xác nhận và có link video thật.')
+        if st.form_submit_button('Lưu tiến độ', type='primary'):
+            try:
+                update_queue_item(db, item['id'], title=title, topic=topic,
+                                  caption=caption, status=status, tiktok_url=tiktok_url)
+                st.toast('Đã lưu tiến độ', icon='✅')
+                st.rerun()
+            except ValueError as exc:
+                st.error(str(exc))
+    st.caption('Chỉ đánh dấu Đã chuyển Android sau khi chuyển MP4 thành công tại trang Đăng qua Android.')
 
 
 def reels_page(db) -> None:
@@ -270,7 +360,7 @@ def performance_page() -> None:
         st.error(f'Không đọc được số liệu: {exc}')
 
 
-def android_page() -> None:
+def android_page(db) -> None:
     hero('Chuyển video sang Android',
          'Máy tính chuẩn bị nội dung · điện thoại thực hiện bước đăng TikTok.',
          '04 / Xuất bản an toàn')
@@ -288,11 +378,19 @@ def android_page() -> None:
                         'kết nối cáp USB truyền dữ liệu và xác nhận cho phép gỡ lỗi trên điện thoại. '
                         'Có thể chạy `check_android.bat` để kiểm tra.')
 
+    queue_ready = [q for q in list_queue_items(db) if q['status'] in ('ready', 'transferred')]
+    queue_by_id = {q['id']: q for q in queue_ready}
+    queue_id = st.selectbox('Liên kết với Content Queue (tùy chọn)',
+                            [None, *queue_by_id],
+                            format_func=lambda value: 'Chuyển video độc lập' if value is None
+                            else f'#{value} · {queue_by_id[value]["title"][:70]}')
     with st.form('android_handoff', border=True):
         st.markdown('**Chuẩn bị gói chuyển sang điện thoại**')
         video = st.file_uploader('Video MP4 do bạn sở hữu hoặc đã được cấp phép',
                                  type=['mp4'], key='phone_mp4')
         caption = st.text_area('Caption / hashtag', max_chars=4000,
+                               value=queue_by_id[queue_id]['caption'] if queue_id else '',
+                               key=f'phone_caption_{queue_id}',
                                placeholder='Mô tả ngắn, lời kêu gọi theo dõi, hashtag phù hợp...')
         rights = st.radio('Cơ sở quyền sử dụng', ['owned', 'licensed'], horizontal=True,
                           format_func=lambda v: 'Tôi sở hữu' if v == 'owned' else 'Được cấp phép')
@@ -318,6 +416,8 @@ def android_page() -> None:
                     result = stage_video(temp_path, caption=caption, rights_status=rights,
                                          evidence=evidence, original_name=video.name)
                 st.session_state['last_transfer_path'] = result['remote_video']
+                if queue_id is not None:
+                    record_android_transfer(db, queue_id, result['remote_video'])
                 st.success('Đã chuyển video đến điện thoại. Chưa đăng lên TikTok.')
             except (AndroidDeviceError, ValueError, OSError) as exc:
                 st.error(f'Không thể chuyển video: {exc}')
@@ -341,10 +441,10 @@ with st.sidebar:
     st.divider()
     page = st.radio('Điều hướng',
                     ['📈 Radar xu hướng', '📥 Nhập Facebook Reels',
-                     '🎯 Phân tích TikTok', '📱 Đăng qua Android'],
+                     '🎬 Content Queue', '🎯 Phân tích TikTok', '📱 Đăng qua Android'],
                     label_visibility='collapsed')
     st.divider()
-    st.caption('**Quy trình:** Tìm xu hướng → Kiểm duyệt → Sáng tạo gốc → Chuyển Android.')
+    st.caption('**Quy trình:** Radar → Content Queue → Chuyển Android → Xác nhận đăng.')
     st.caption('Ứng dụng chạy trên máy của bạn; không tự đăng TikTok.')
 
 connection = connect()
@@ -354,10 +454,12 @@ try:
         radar_page(connection)
     elif page == '📥 Nhập Facebook Reels':
         reels_page(connection)
+    elif page == '🎬 Content Queue':
+        queue_page(connection)
     elif page == '🎯 Phân tích TikTok':
         performance_page()
     else:
-        android_page()
+        android_page(connection)
 finally:
     connection.close()
 

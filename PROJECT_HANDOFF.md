@@ -48,7 +48,7 @@ Bạn là kỹ sư bảo trì và phát triển **Viral Hunter AI**. Chủ dự 
 | Quét YouTube qua API chính thức | Có mã nguồn; cần API key thật và mạng khi chạy | youtube_collector.py |
 | Lưu video, nhiều mốc thống kê, review | Có SQLite | core.py |
 | Tính viral score và confidence | Có thuật toán minh bạch, heuristic | scoring.py |
-| UI dashboard tiếng Việt | Có Streamlit 4 màn hình | dashboard.py, ui_helpers.py |
+| UI dashboard tiếng Việt | Có Streamlit 5 màn hình | dashboard.py, ui_helpers.py |
 | Facebook Reels | **Nhập CSV được phép**, chưa có quét toàn Facebook | import_reels.py |
 | Kiểm tra trùng TikTok | Nút tìm kiếm và **ghi thủ công** kết quả; chưa có so khớp toàn nền tảng | dashboard.py, core.py |
 | AI tạo ý tưởng | Tùy chọn Ollama cục bộ, chỉ đọc metadata | ai_ideas.py |
@@ -252,7 +252,7 @@ core.update_review() chỉ chấp nhận enum hợp lệ, follow_fit trong 1..5 
 
 ## 10. Giao diện UI/UX — hướng dẫn từng màn hình
 
-**Công nghệ:** Streamlit, đang có bốn trang trong sidebar. Không có frontend React, không có REST backend.
+**Công nghệ:** Streamlit, đang có năm trang trong sidebar. Không có frontend React, không có REST backend.
 
 ### 10.1 Radar xu hướng — radar_page(db)
 
@@ -558,7 +558,7 @@ Tạo Pull Request → xem diff → CI xanh → review rủi ro → merge vào m
 5. Khi dữ liệu lớn, đo thời gian query trước khi thêm cache, paging, DB migration.
 6. Nếu chủ dự án muốn tự động đăng bằng Android: lập một bản thiết kế riêng về giới hạn kỹ thuật/chính sách/độ tin cậy; không âm thầm đổi hệ thống từ thủ công sang automation.
 
-**Không cần thiết ở giai đoạn hiện tại:** Docker Compose, microservices, cloud database, queue, vector database, crawler đăng nhập TikTok/Facebook, trình duyệt headless hàng loạt, proxy rotation, hệ thống download video nguồn, scheduler mới ngoài Task Scheduler.
+**Không cần thiết ở giai đoạn hiện tại:** Docker Compose, microservices, cloud database, task queue service, vector database, crawler đăng nhập TikTok/Facebook, trình duyệt headless hàng loạt, proxy rotation, hệ thống download video nguồn, scheduler mới ngoài Task Scheduler.
 
 ## 21. Mẫu yêu cầu chuyển giao cho ChatGPT / Claude (copy nguyên đoạn)
 
@@ -608,3 +608,32 @@ Khi có thay đổi thật sự ảnh hưởng kiến trúc, tính năng, cấu 
 **Nguồn sự thật phải luôn kiểm tra lại:** GitHub main + test + tài liệu nền tảng chính thức + thiết bị Android thật. Một AI không được tự suy đoán khả năng chưa có rồi gọi là “đã hoàn thiện”.
 
 **Khẩu quyết phát triển:** *Sửa đúng chỗ — đủ chức năng — không code thừa — test được — bàn giao rõ ràng.*
+
+
+## 24. Cập nhật Content Queue (24/12/2026)
+
+Tính năng Content Queue được chủ dự án yêu cầu triển khai theo hướng **không code thừa**. Mã chính được bổ sung trong `core.py` và `dashboard.py`; không thêm thư viện, nền tảng, backend hay service mới. Kiểm thử ở `tests/test_content_queue.py`.
+
+### 24.1 Luồng sử dụng
+
+1. Ở **Radar**, chọn video nguồn chỉ để nghiên cứu, nhập **tiêu đề ý tưởng độc lập** rồi bấm lưu vào Content Queue. Chống tạo trùng từ cùng một video nguồn. Hoặc tạo ý tưởng không có video nguồn ở màn hình **Content Queue**.
+2. Tại Content Queue, sửa tiêu đề, series/topic, caption. Trạng thái: `idea` (ý tưởng) → `production` (đang làm) → `ready` (sẵn sàng). Có thể đổi trạng thái này thủ công theo tiến độ thật.
+3. Trang **Đăng qua Android** cho chọn mục `ready` hoặc `transferred`, chọn MP4 gốc/đã cấp quyền và xác nhận quyền. Chỉ sau khi hàm `stage_video(...)` thành công mới gọi `record_android_transfer(...)` để chuyển trạng thái thành `transferred`. Chuyển file **không có nghĩa đã đăng TikTok**.
+4. Người dùng đăng trong ứng dụng TikTok trên điện thoại, quay lại Content Queue chọn `posted`, điền URL TikTok HTTPS hợp lệ và lưu. Đây là **người dùng tự xác nhận**, chưa có API kiểm chứng xuất bản thực tế.
+5. Chỉ số follower vẫn là màn hình nhập CSV riêng; chưa có kết nối tự động video trong hàng đợi với số liệu TikTok. Growth Tracker là giai đoạn sau.
+
+### 24.2 Database và hàm
+
+- Bảng `content_queue`: `id`, `source_video_id` (tham chiếu `videos` tùy chọn, unique, `ON DELETE SET NULL`), `title`, `topic`, `caption`, `status`, `tiktok_url`, `remote_video`, `created_at`, `updated_at`.
+- `initialize(db)` tạo bảng nếu chưa có, không xóa hoặc sửa bảng cũ. Khi nguồn YouTube hết thời hạn lưu giữ và bị xóa, ý tưởng độc lập vẫn tồn tại, `source_video_id` chuyển thành null.
+- `create_queue_item(db, title, topic, source_video_id)`: tạo mục mới, chống rỗng và trùng nguồn.
+- `list_queue_items(db)`: danh sách cùng thông tin nguồn nếu còn tồn tại.
+- `update_queue_item(db, item_id, ...)`: chỉnh nội dung/trạng thái; `posted` bắt buộc link TikTok HTTPS hợp lệ; không được tự chuyển sang `transferred`.
+- `record_android_transfer(db, item_id, remote_video)`: chỉ cho mục `ready`/`transferred` và đường dẫn Android hợp lệ; KHÔNG thay đổi trạng thái `posted`.
+
+### 24.3 Bất biến an toàn
+
+- Không lấy video YouTube/Facebook khi không có quyền. Queue chỉ quản lý **ý tưởng mới**; giấy phép chuyển file được xác nhận riêng tại bước Android.
+- Không tự động bấm Đăng trên điện thoại, không tuyên bố đã xuất bản sau khi chuyển USB.
+- Không thêm bảng mới, tầng dịch vụ, framework hoặc thư viện chỉ để chuẩn bị cho tính năng tương lai; sửa tối thiểu trên mã hiện có.
+- Trước mỗi thay đổi, kiểm tra nhánh `main`, giữ tương thích với database hiện có và chạy: `python -m unittest discover -s tests -v` và `python -m compileall -q .`.

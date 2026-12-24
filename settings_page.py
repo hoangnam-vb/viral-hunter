@@ -138,7 +138,7 @@ def render_settings_page() -> None:
 3. Đợi tải xong. Dùng `ollama list` để xem tên các model đã có.
 4. Giữ địa chỉ `http://localhost:11434/api/generate` và model `qwen3:4b`, rồi bấm **Lưu Ollama**.
 5. Bấm **Kiểm tra Ollama đã lưu**. Nếu thiếu model, tải đúng model; nếu không kết nối được, mở lại Ollama.
-6. Vào **Radar → Ý tưởng mới**, chọn video và bấm tạo ý tưởng.
+6. Vào **Radar → Bảng xếp hạng**, chọn video rồi mở **Ý tưởng mới** để tạo ý tưởng.
 ''')
             st.link_button('Tải Ollama cho Windows', 'https://ollama.com/download/windows')
             st.caption('Lần tải model cần mạng và dung lượng đĩa. AI chỉ nhận tiêu đề, chủ đề và tên kênh.')

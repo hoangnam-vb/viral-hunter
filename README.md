@@ -116,3 +116,14 @@ This workflow transfers files to `/sdcard/Movies/ViralHunter/`, creates a separa
 - `.env.example` includes placeholders, not credentials. Copy it to `.env` on your PC and insert your own key locally.
 - Before committing future changes, review `git status`, `git diff --cached`, and the files to be pushed. The `.gitignore` is preventive, not a guarantee for already tracked files.
 - All YouTube data access is performed at runtime using your own API key. This repository does not contain an API key or credentials for any linked accounts.
+
+## UI/UX refresh — Vietnamese dashboard
+
+The Streamlit dashboard has four clear sections in the sidebar: **Radar xu hướng**, **Nhập Facebook Reels**, **Phân tích TikTok**, and **Đăng qua Android**. The visual system uses a light, high-contrast teal/navy theme. Radar supports accent-insensitive Vietnamese search, platform, age, score, confidence and rights filters; a selectable ranking table; compact KPIs; CSV export; and a per-video editorial review form. After saving a review the page updates automatically.
+
+- Open the dashboard with `run_dashboard.bat` on Windows after completing setup.
+- `ui_helpers.py` contains testable filtering, safe-link handling and TikTok analytics validation.
+- `.streamlit/config.toml` defines the local visual theme (no credentials).
+- The Android flow continues to require an explicit user action to publish inside TikTok on the phone.
+
+Run `python -m unittest discover -s tests -v` to check the dashboard helper logic. These are logic tests, not screenshots or tests on a physical Android handset.

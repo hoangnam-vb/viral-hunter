@@ -1,5 +1,8 @@
 # VIRAL HUNTER AI — TÀI LIỆU BÀN GIAO DỰ ÁN CHO AI / LẬP TRÌNH VIÊN
 
+> **Phạm vi tài liệu.** Các mốc bên dưới phản ánh phiên bản tại thời điểm lập kế hoạch và bàn giao. Từ bản [8c3f98a](https://github.com/hoangnam-vb/viral-hunter/commit/8c3f98a), phần mềm đã có kho video dùng chung, phân kênh, lịch sử riêng từng kênh và chế độ đăng theo lịch. Xem [hướng dẫn hiện hành](README.md) để phân biệt đăng thủ công và tự động. Luồng TikTok tự động chưa được kiểm thử trên điện thoại thật.
+
+
 **Phiên bản tài liệu:** cập nhật 24/12/2026 (giờ Việt Nam, UTC+7)
 **Repository chính:** https://github.com/hoangnam-vb/viral-hunter  
 **Nhánh phát hành:** main  
@@ -635,7 +638,7 @@ Tính năng Content Queue được chủ dự án yêu cầu triển khai theo h
 2. Tại Content Queue, sửa tiêu đề, series/topic, caption. Trạng thái: `idea` (ý tưởng) → `production` (đang làm) → `ready` (sẵn sàng). Có thể đổi trạng thái này thủ công theo tiến độ thật.
 3. Trang **Đăng qua Android** cho chọn mục `ready` hoặc `transferred`, chọn MP4 gốc/đã cấp quyền và xác nhận quyền. Chỉ sau khi hàm `stage_video(...)` thành công mới gọi `record_android_transfer(...)` để chuyển trạng thái thành `transferred`. Chuyển file **không có nghĩa đã đăng TikTok**.
 4. Người dùng đăng trong ứng dụng TikTok trên điện thoại, quay lại Content Queue chọn `posted`, điền URL TikTok HTTPS hợp lệ và lưu. Đây là **người dùng tự xác nhận**, chưa có API kiểm chứng xuất bản thực tế.
-5. Chỉ số follower vẫn là màn hình nhập CSV riêng; chưa có kết nối tự động video trong hàng đợi với số liệu TikTok. Growth Tracker là giai đoạn sau.
+5. Chỉ số follower vẫn là màn hình nhập CSV riêng; chưa có kết nối tự động video trong hàng đợi với số liệu TikTok. Theo dõi tăng trưởng là giai đoạn sau.
 
 ### 24.2 Database và hàm
 
@@ -657,7 +660,7 @@ Tính năng Content Queue được chủ dự án yêu cầu triển khai theo h
 
 - **Đọc ngay:** [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) — lịch dự kiến 24/12/2026–21/03/2027, từng giai đoạn S0–S8, công việc, nhánh, phụ thuộc, tiêu chí nghiệm thu, kiểm thử, rủi ro, mẫu bàn giao cho ChatGPT/Claude và nhật ký thực hiện.
 - **Thứ tự đọc bắt buộc của AI tiếp quản:** PROJECT_HANDOFF.md → DEVELOPMENT_ROADMAP.md → README.md → mã nguồn/test đang ở main.
-- **Ưu tiên tiếp theo tại thời điểm cập nhật:** S1 Growth Tracker V1 (liên kết Content Queue với số liệu TikTok theo từng lần đo); kế hoạch chưa có nghĩa giai đoạn này đã bắt đầu.
+- **Ưu tiên tiếp theo tại thời điểm cập nhật:** S1 Theo dõi tăng trưởng V1 (liên kết Content Queue với số liệu TikTok theo từng lần đo); kế hoạch chưa có nghĩa giai đoạn này đã bắt đầu.
 - **Không tự động triển khai theo ngày:** lịch là ước tính, chỉ bắt đầu khi chủ dự án giao việc; kiểm tra tiến độ ghi trong ROADMAP trước khi code.
 - **Cuối mỗi giai đoạn:** cập nhật trạng thái/ngày thực tế, PR, SHA, kết quả CI, thử nghiệm Windows/Android (nếu có), việc chưa xong. Giữ đúng quy tắc KHÔNG CODE THỪA.
 
@@ -672,7 +675,7 @@ Tính năng Content Queue được chủ dự án yêu cầu triển khai theo h
 
 **Không tự cài Ollama:** local AI model là tùy chọn và lớn, nên không tải không hỏi. Quy trình nhấn Đăng TikTok vẫn bằng điện thoại Android; USB debugging phải do người dùng tự cấp quyền. **Không được hứa cài đặt hoàn toàn offline, không tương tác, hay đã thử máy Windows/Android thực nếu chưa test thực.**
 
-**Kiểm thử mới:** `tests/test_one_click.py` xác minh nguồn download, SHA-256, kiểm tra an toàn và bảo toàn launcher cũ; GitHub Actions dùng pwsh kiểm tra cú pháp PowerShell mà không thực sự tải hoặc cài Python/ADB. Đây là nâng cấp trải nghiệm cài đặt độc lập với lộ trình S1 Growth Tracker V1, không được đánh dấu S1 hoàn thành.
+**Kiểm thử mới:** `tests/test_one_click.py` xác minh nguồn download, SHA-256, kiểm tra an toàn và bảo toàn launcher cũ; GitHub Actions dùng pwsh kiểm tra cú pháp PowerShell mà không thực sự tải hoặc cài Python/ADB. Đây là nâng cấp trải nghiệm cài đặt độc lập với lộ trình S1 Theo dõi tăng trưởng V1, không được đánh dấu S1 hoàn thành.
 
 **Cập nhật 24/12/2026 — cài đặt và tab:** yêu cầu bổ sung được triển khai tại `app_settings.py`, `settings_page.py` và các tab của `dashboard.py`; sửa hướng dẫn hiện có để không còn yêu cầu người dùng nhập key bằng cách sửa tệp. Không thêm dependency/schema và không triển khai S1. Kết quả test/PR/CI ghi trong nhật ký ROADMAP; cài đặt Windows và điện thoại Android thật vẫn chưa được xác minh.
 
@@ -690,7 +693,7 @@ Tính năng Content Queue được chủ dự án yêu cầu triển khai theo h
 - Không thêm dependency, không đổi database, không đổi launcher hoặc logic nghiệp vụ. Không triển khai giai đoạn khác.
 - Nghiệm thu: kiểm tra trực quan sáu trang, desktop/mobile, điều hướng, trạng thái key, quét và Android. Chưa kiểm thử trực quan hoặc xác minh CI; cần thực hiện trước khi đánh dấu hoàn tất.
 
-## System Diagnostics V1 · 24/12/2026
+## Chẩn đoán hệ thống V1 · 24/12/2026
 
 Mục tiêu là giúp người dùng xác định thành phần lỗi, kiểm tra lại và chuyển bằng chứng kỹ thuật
 đã lọc cho người hỗ trợ. Nhánh `feat/system-diagnostics`, nền `8df4145`, mã tính năng `2ccde62`.

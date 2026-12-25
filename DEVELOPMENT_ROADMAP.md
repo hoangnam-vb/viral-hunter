@@ -1,5 +1,8 @@
 # VIRAL HUNTER AI — LỊCH PHÁT TRIỂN VÀ KẾ HOẠCH BÀN GIAO
 
+> **Phạm vi tài liệu.** Các mốc bên dưới phản ánh phiên bản tại thời điểm lập kế hoạch và bàn giao. Từ bản [8c3f98a](https://github.com/hoangnam-vb/viral-hunter/commit/8c3f98a), phần mềm đã có kho video dùng chung, phân kênh, lịch sử riêng từng kênh và chế độ đăng theo lịch. Xem [hướng dẫn hiện hành](README.md) để phân biệt đăng thủ công và tự động. Luồng TikTok tự động chưa được kiểm thử trên điện thoại thật.
+
+
 **Ngày lập kế hoạch:** 24/12/2026 (giờ Việt Nam, UTC+7)  
 **Repository chính:** https://github.com/hoangnam-vb/viral-hunter  
 **Nhánh phát hành:** main  
@@ -24,7 +27,7 @@
 ### Tình trạng thật của phần mềm tại lúc lập kế hoạch
 
 - Đã có: quét YouTube thông qua API chính thức; nhập Facebook Reels qua CSV; SQLite videos/snapshots; Viral Score; Radar UI Streamlit; đối chiếu TikTok bằng tìm kiếm và ghi nhận thủ công; Content Queue (ý tưởng → sản xuất → sẵn sàng → chuyển Android → người dùng xác nhận đã đăng); AI gợi ý nội dung gốc từ metadata qua Ollama; chuyển MP4 hợp lệ sang Android qua ADB; nhập TikTok Analytics CSV ở màn hình riêng; hướng dẫn bàn giao.
-- Chưa có: liên kết từng video Content Queue với thống kê follower theo các lần đo; Growth Analytics đầy đủ; AI Follow Score được kiểm nghiệm; pipeline tự thu thập mọi Facebook/TikTok; xác minh TikTok đã xuất bản qua API; tự động bấm Đăng TikTok.
+- Chưa có: liên kết từng video Content Queue với thống kê follower theo các lần đo; Phân tích tăng trưởng đầy đủ; AI chấm điểm tiềm năng thu hút người theo dõi được kiểm nghiệm; pipeline tự thu thập mọi Facebook/TikTok; xác minh TikTok đã xuất bản qua API; tự động bấm Đăng TikTok.
 - Mốc đã kiểm tra trước đó: 16 bài unittest và CI vượt qua ở bản Content Queue. Không được nói đã thử trực tiếp trên máy Windows hoặc điện thoại người dùng nếu chưa có bằng chứng.
 - Cập nhật ngoài S1 ngày 24/12/2026: một nút khởi động; sau đó bổ sung màn hình Cài đặt cho kết nối hiện có và chia tab các màn hình dài. Xem nhật ký dưới đây để phân biệt thay đổi mã với kết quả kiểm thử/merge.
 - Điện thoại: người dùng muốn đăng TikTok trực tiếp bằng điện thoại Android của mình (đã mô tả là Real Mi/Redmi Note 13); máy tính chỉ chuẩn bị/chuyển file. Phải nhận diện model bằng ADB, không giả định chắc chắn.
@@ -37,13 +40,13 @@ Các tuần tính từ thứ Hai đến Chủ Nhật theo giờ Việt Nam. Các
 | Mã | Giai đoạn | Thời gian dự kiến | Phụ thuộc | Trạng thái tại 24/12/2026 |
 |---|---|---|---|---|
 | S0 | Đối chiếu hiện trạng và chuẩn bị dữ liệu/thiết bị | 24–27/12/2026 | main + Windows + Android khi có | CHƯA BẮT ĐẦU |
-| S1 | Growth Tracker V1 | 28/12/2026–10/01/2027 | Content Queue (đã có) | CHƯA BẮT ĐẦU |
-| S2 | Growth Analytics | 11–17/01/2027 | S1 nghiệm thu | CHƯA BẮT ĐẦU |
-| S3 | Smart Trend Radar | 18–31/01/2027 | S0 + Radar hiện tại | CHƯA BẮT ĐẦU |
-| S4 | AI Follow Score | 01–07/02/2027 | S1, S2; dữ liệu đủ tin cậy | CHƯA BẮT ĐẦU |
-| S5 | AI Content Studio | 08–21/02/2027 | Content Queue + Ollama tùy chọn | CHƯA BẮT ĐẦU |
-| S6 | Android Publishing Assistant V2 | 22–28/02/2027 | Content Queue, có máy Android để test cuối | CHƯA BẮT ĐẦU |
-| S7 | Growth Optimization | 01–14/03/2027 | S1–S6; dữ liệu đã đăng thật | CHƯA BẮT ĐẦU |
+| S1 | Theo dõi tăng trưởng V1 | 28/12/2026–10/01/2027 | Content Queue (đã có) | CHƯA BẮT ĐẦU |
+| S2 | Phân tích tăng trưởng | 11–17/01/2027 | S1 nghiệm thu | CHƯA BẮT ĐẦU |
+| S3 | Radar phát hiện xu hướng | 18–31/01/2027 | S0 + Radar hiện tại | CHƯA BẮT ĐẦU |
+| S4 | AI chấm điểm tiềm năng thu hút người theo dõi | 01–07/02/2027 | S1, S2; dữ liệu đủ tin cậy | CHƯA BẮT ĐẦU |
+| S5 | Công cụ sáng tạo nội dung bằng AI | 08–21/02/2027 | Content Queue + Ollama tùy chọn | CHƯA BẮT ĐẦU |
+| S6 | Trợ lý đăng video trên Android V2 | 22–28/02/2027 | Content Queue, có máy Android để test cuối | CHƯA BẮT ĐẦU |
+| S7 | Tối ưu tăng trưởng | 01–14/03/2027 | S1–S6; dữ liệu đã đăng thật | CHƯA BẮT ĐẦU |
 | S8 | Kiểm thử tích hợp, dọn code và ổn định phát hành | 15–21/03/2027 | S1–S7 đã nghiệm thu | CHƯA BẮT ĐẦU |
 
 **Quy tắc điều chỉnh lịch:** nếu đến hạn nhưng chưa có dữ liệu kênh hoặc chưa có thiết bị Android thực, giai đoạn tương ứng phải ghi BLOCKED. Không bịa kết quả hoặc bỏ điều kiện nghiệm thu để chạy theo ngày. Giai đoạn sau có thể lập thiết kế nhưng không nên gộp tính năng phụ thuộc dữ liệu chưa có.
@@ -79,7 +82,7 @@ Các trạng thái được phép ghi vào bảng kế hoạch: CHƯA BẮT Đ�
 
 **Nghiệm thu:** biết thành phần nào đã xác minh thực tế và thành phần nào chưa, không nhầm demo/logic test với thử nghiệm phần cứng.
 
-### S1 — Growth Tracker V1 (làm ĐẦU TIÊN khi tiếp tục phát triển)
+### S1 — Theo dõi tăng trưởng V1 (làm ĐẦU TIÊN khi tiếp tục phát triển)
 **Dự kiến:** 28/12/2026–10/01/2027. **Ưu tiên:** P0. **Nhánh gợi ý:** feat/growth-tracker-v1.
 
 **Vấn đề:** Content Queue hiện lưu video đã đăng nhưng phần CSV TikTok không gắn kết từng video với hàng đợi và không lưu lịch sử các lần đo. Không biết video nào tạo follower.
@@ -92,7 +95,7 @@ Các trạng thái được phép ghi vào bảng kế hoạch: CHƯA BẮT Đ�
 5. CẦN PHÂN BIỆT số liệu tích lũy (cumulative) và số liệu theo khoảng thời gian (period). Không cộng các snapshot tích lũy của cùng một video thành tổng mới. Khuyến nghị V1 chỉ nhận snapshot tích lũy đã xác định nguồn; hỗ trợ nguồn khác khi có yêu cầu thật.
 6. Nếu TikTok không cung cấp followers từ một video cụ thể, lưu NULL/thiếu dữ liệu — tuyệt đối không ước tính từ tổng follower toàn kênh và không tự thay bằng 0.
 7. Hiển thị bảng theo video: link, chủ đề, ngày đăng, view gần nhất, followers trực tiếp (nếu có), follow/1.000 view (chỉ tính khi đủ đầu vào), thời điểm ghi nhận và trạng thái thiếu dữ liệu.
-8. Đảm bảo link từ Content Queue đến Growth Tracker và quay lại, không cần màn hình mới nếu có thể đặt nội dung vào phần Phân tích TikTok đang có.
+8. Đảm bảo link từ Content Queue đến Theo dõi tăng trưởng và quay lại, không cần màn hình mới nếu có thể đặt nội dung vào phần Phân tích TikTok đang có.
 
 **Tệp dự kiến sửa:** core.py, dashboard.py, ui_helpers.py, tests/; README.md + PROJECT_HANDOFF.md khi giao diện/DB đổi. Không thêm thư viện.
 
@@ -102,7 +105,7 @@ Các trạng thái được phép ghi vào bảng kế hoạch: CHƯA BẮT Đ�
 
 **Không làm:** machine learning, bot lấy analytics TikTok vượt quyền, thay Viral Score, tự đăng TikTok.
 
-### S2 — Growth Analytics
+### S2 — Phân tích tăng trưởng
 **Dự kiến:** 11–17/01/2027. **Ưu tiên:** P0. **Nhánh:** feat/growth-analytics.
 
 **Phạm vi:** nhóm số liệu theo topic và series đã ghi, xem 7/30 ngày, xếp hạng video theo follow/1.000 view, điểm truy cập hồ sơ nếu có, xuất báo cáo CSV. Tổng có trọng số = tổng follow hợp lệ / tổng view tương ứng × 1.000, KHÔNG lấy trung bình số học các tỷ lệ video. Một video thiếu follower không được tính là 0.
@@ -113,7 +116,7 @@ Các trạng thái được phép ghi vào bảng kế hoạch: CHƯA BẮT Đ�
 
 **Nghiệm thu:** dữ liệu thử có đủ trường hợp số thiếu, zero-view, nhiều lần đo, nhiều nhóm; mọi số tổng và khoảng thời gian giải thích được bằng query/logic.
 
-### S3 — Smart Trend Radar
+### S3 — Radar phát hiện xu hướng
 **Dự kiến:** 18–31/01/2027. **Ưu tiên:** P1. **Nhánh:** feat/smart-trend-radar.
 
 **Phạm vi:** cải thiện tìm kiếm/cập nhật video YouTube bằng API hiện tại; lọc trùng cùng ID, gần trùng tiêu đề trong phạm vi dữ liệu hợp lệ; ưu tiên video có 2–3 lần đo thực; theo dõi nguồn/kênh và các cảnh báo rõ ràng. Có thể giữ danh sách nguồn/keyword bằng cấu hình đơn giản hiện tại; không tạo dịch vụ mới.
@@ -124,7 +127,7 @@ Các trạng thái được phép ghi vào bảng kế hoạch: CHƯA BẮT Đ�
 
 **Nghiệm thu:** không nhân đôi video; điểm và độ tin cậy rõ nguồn; dưới dữ liệu mô phỏng, danh sách top vẫn giải thích được; test quota/retry/độ tươi phù hợp.
 
-### S4 — AI Follow Score
+### S4 — AI chấm điểm tiềm năng thu hút người theo dõi
 **Dự kiến:** 01–07/02/2027. **Ưu tiên:** P1. **Nhánh:** feat/follow-score.
 
 **Phạm vi:** thêm chỉ số xếp hạng tiềm năng tăng follower riêng với Viral Score. Đầu vào dựa trên hiệu suất thật của kênh (nếu được ghi nhận), độ phù hợp chủ đề, khả năng phát triển series và độ tin cậy. Bản đầu nên là heuristic có trọng số minh bạch; chỉ huấn luyện mô hình thống kê khi có đủ dữ liệu và so sánh tốt hơn baseline.
@@ -135,7 +138,7 @@ Các trạng thái được phép ghi vào bảng kế hoạch: CHƯA BẮT Đ�
 
 **Nghiệm thu:** Viral Score cũ vẫn hoạt động; Follow Score không phụ thuộc dữ liệu giả; thử nghiệm trên phần dữ liệu lịch sử không dùng để chỉnh trọng số; thiếu dữ liệu vẫn xử lý đúng.
 
-### S5 — AI Content Studio
+### S5 — Công cụ sáng tạo nội dung bằng AI
 **Dự kiến:** 08–21/02/2027. **Ưu tiên:** P1. **Nhánh:** feat/content-studio.
 
 **Phạm vi:** nâng cấp ai_ideas.py (đang có Ollama) để tạo hook, kịch bản ngắn 15–60 giây, caption, CTA theo series và ý tưởng gốc; chọn đúng MỘT phương án rồi lưu vào Content Queue; sửa lại trước khi lưu. Tạo nội dung từ metadata/xu hướng chung, KHÔNG tự xem/tải lại clip người khác hoặc chép nguyên lời thoại.
@@ -146,7 +149,7 @@ Các trạng thái được phép ghi vào bảng kế hoạch: CHƯA BẮT Đ�
 
 **Nghiệm thu:** output có thể chỉnh/sao chép; quá trình lưu không sinh nhiều bản ghi; lỗi Ollama không làm hỏng Content Queue; không có quyền media thì chỉ dùng ý tưởng chung.
 
-### S6 — Android Publishing Assistant V2
+### S6 — Trợ lý đăng video trên Android V2
 **Dự kiến:** 22–28/02/2027. **Ưu tiên:** P1. **Nhánh:** feat/android-publishing-v2.
 
 **Phạm vi:** từ Content Queue chọn mục ready, kiểm tra video MP4 có quyền; xác nhận thiết bị ADB, chuyển video + caption, thông báo đường dẫn và lỗi; chỉ cập nhật transferred sau thao tác thực sự thành công. Phải tránh các lần chuyển trùng không cần thiết nếu cùng nội dung/thiết bị, nhưng không được xóa file của người dùng ngoài ý muốn.
@@ -157,7 +160,7 @@ Các trạng thái được phép ghi vào bảng kế hoạch: CHƯA BẮT Đ�
 
 **Nghiệm thu:** test logic ADB mock + test thực với điện thoại khi người dùng có mặt; thiết bị unauthorized/offline, nhiều điện thoại, ngắt USB, file trùng, file lỗi đều có thông báo đúng. Không tuyên bố đã đăng nếu chỉ mới chuyển file.
 
-### S7 — Growth Optimization
+### S7 — Tối ưu tăng trưởng
 **Dự kiến:** 01–14/03/2027. **Ưu tiên:** P2. **Nhánh:** feat/growth-optimization.
 
 **Phạm vi:** báo cáo vận hành theo tuần từ dữ liệu đã có, tối đa 3 chủ đề nên ưu tiên, 3 ý tưởng thử nghiệm tiếp theo và video cần kiểm tra lại. Liên kết trực tiếp sang Content Queue; hiển thị cơ sở dữ liệu và độ tin cậy đằng sau từng gợi ý.
@@ -177,13 +180,13 @@ Các trạng thái được phép ghi vào bảng kế hoạch: CHƯA BẮT Đ�
 
 ## 4. QUY TẮC ƯU TIÊN VÀ PHỤ THUỘC
 
-- Bước phát triển TIẾP THEO: **S1 — Growth Tracker V1**, không viết đồng thời S4/S5/S7.
+- Bước phát triển TIẾP THEO: **S1 — Theo dõi tăng trưởng V1**, không viết đồng thời S4/S5/S7.
 - S2 cần số liệu S1; S4 cần số liệu S1/S2 để đánh giá; S7 cần dữ liệu thực và các luồng đã triển khai.
 - S3 có thể thiết kế riêng nhưng không gây chậm S1, S2.
 - S6 phụ thuộc việc tiếp cận điện thoại Android để nghiệm thu cuối.
 - Bản phát hành chỉ được gắn nhãn hoàn thiện khi có bằng chứng; CI xanh chưa chứng minh trải nghiệm trên điện thoại thực.
 
-## 5. QUY TẮC GIT/GITHUB, CODE, DATABASE, BẢO MẬT
+## 5. QUY TẮC GIT/GITHUB, MÃ NGUỒN, CƠ SỞ DỮ LIỆU, BẢO MẬT
 
 ### Quy trình mỗi PR
 1. Cập nhật main, xem mã nguồn và đường đi của dữ liệu.
@@ -196,7 +199,7 @@ Các trạng thái được phép ghi vào bảng kế hoạch: CHƯA BẮT Đ�
 8. Cập nhật ghi chú lịch/thực tế và tài liệu bàn giao trong chính PR.
 9. Sau merge xác nhận commit main, tệp và trạng thái thật rồi mới báo hoàn thành.
 
-### Đặc biệt với database
+### Lưu ý về cơ sở dữ liệu
 - Không xóa/làm lại database đang có; migration phải idempotent và có test DB cũ.
 - Lưu timestamp có timezone rõ; tránh đếm lặp snapshot.
 - NULL = không có dữ liệu; 0 = đã đo và bằng không. Không tự biến NULL thành 0 trong KPI.
@@ -218,9 +221,9 @@ Thêm một dòng thực tế sau mỗi phiên/PR vào bảng bên dưới. Khô
 
 Sau khi bắt đầu một giai đoạn, cập nhật cả cột **Trạng thái** ở bảng LỊCH TỔNG THỂ. Sau khi merge, ghi PR + commit thực tế. Nếu S1 hoàn thành muộn, cập nhật mốc các giai đoạn phụ thuộc một cách minh bạch.
 
-## 7. MẪU LỆNH CHUYỂN QUA CHATGPT KHÁC / CLAUDE (COPY DÙNG NGAY)
+## 7. MẪU LỆNH CHUYỂN QUA CHATGPT KHÁC / CLAUDE (SAO CHÉP ĐỂ DÙNG NGAY)
 
-Bạn là kỹ sư tiếp quản Viral Hunter AI. Repository: https://github.com/hoangnam-vb/viral-hunter (nhánh main). Hãy đọc theo thứ tự: PROJECT_HANDOFF.md, DEVELOPMENT_ROADMAP.md, README.md, mã nguồn/test của giai đoạn tiếp theo. Mục tiêu kinh doanh là tăng follower TikTok qua quy trình phát hiện xu hướng → nội dung gốc → Content Queue → chuyển Android → người dùng tự đăng → đo kết quả. BẮT BUỘC KHÔNG CODE THỪA: sửa ít nhất, không thêm dependency, module, abstraction hay tính năng chưa cần, không làm mất dữ liệu cũ, không phá đăng Android. Hãy đọc bảng trạng thái trong DEVELOPMENT_ROADMAP.md để xác định giai đoạn tiếp theo; hiện tại S1 Growth Tracker V1 là ưu tiên. Chỉ bắt đầu giai đoạn tôi giao, triển khai branch và PR, chạy unit test/CI, kiểm tra secret và bản quyền, gộp main khi đạt, sau đó cập nhật hai tài liệu và ghi bằng chứng nghiệm thu. Không tuyên bố đã làm nếu chưa kiểm tra.
+Bạn là kỹ sư tiếp quản Viral Hunter AI. Kho mã nguồn: https://github.com/hoangnam-vb/viral-hunter (nhánh main). Hãy đọc theo thứ tự: PROJECT_HANDOFF.md, DEVELOPMENT_ROADMAP.md, README.md, mã nguồn/test của giai đoạn tiếp theo. Mục tiêu kinh doanh là tăng follower TikTok qua quy trình phát hiện xu hướng → nội dung gốc → Content Queue → chuyển Android → người dùng tự đăng → đo kết quả. BẮT BUỘC KHÔNG CODE THỪA: sửa ít nhất, không thêm dependency, module, abstraction hay tính năng chưa cần, không làm mất dữ liệu cũ, không phá đăng Android. Hãy đọc bảng trạng thái trong DEVELOPMENT_ROADMAP.md để xác định giai đoạn tiếp theo; hiện tại S1 Theo dõi tăng trưởng V1 là ưu tiên. Chỉ bắt đầu giai đoạn tôi giao, triển khai branch và PR, chạy unit test/CI, kiểm tra secret và bản quyền, gộp main khi đạt, sau đó cập nhật hai tài liệu và ghi bằng chứng nghiệm thu. Không tuyên bố đã làm nếu chưa kiểm tra.
 
 ## 8. CÁCH DUY TRÌ TÀI LIỆU Ở MỌI PHIÊN SAU
 
@@ -230,13 +233,13 @@ Bạn là kỹ sư tiếp quản Viral Hunter AI. Repository: https://github.com
 - Nếu có quyết định đổi tính năng, đổi số tuần hoặc đổi thứ tự: sửa file roadmap và giải thích lý do tại Nhật ký; không tự ý thực hiện giai đoạn chưa được giao.
 - Khi PROJECT_HANDOFF.md khác mã nguồn, ưu tiên kiểm tra mã nguồn, test và cập nhật tài liệu; không che giấu chênh lệch.
 
-**Kết luận vận hành:** Bắt đầu bằng S1 Growth Tracker V1; mọi nâng cấp sau phải giúp chứng minh video/ý tưởng nào thực sự tăng follower. Hạn chế tối đa mã nguồn không cần thiết.
+**Kết luận vận hành:** Bắt đầu bằng S1 Theo dõi tăng trưởng V1; mọi nâng cấp sau phải giúp chứng minh video/ý tưởng nào thực sự tăng follower. Hạn chế tối đa mã nguồn không cần thiết.
 
 
 ## Nhật ký bổ sung: khởi động một nút (24/12/2026)
 
 - Yêu cầu phát sinh ngoài phạm vi S1: thêm `START_VIRAL_HUNTER.bat` và bootstrap Windows tự cài Python/phụ thuộc/ADB, dùng lại môi trường có sẵn và mở Streamlit.
-- Không thay đổi thứ tự hoặc trạng thái giai đoạn S0/S1. **S1 Growth Tracker V1 vẫn chưa triển khai** tại thời điểm ghi mục này.
+- Không thay đổi thứ tự hoặc trạng thái giai đoạn S0/S1. **S1 Theo dõi tăng trưởng V1 vẫn chưa triển khai** tại thời điểm ghi mục này.
 - Điều kiện kết thúc phần khởi động: CI Linux unit tests + PowerShell syntax check đạt; cần smoke test thực trên máy của người dùng trước khi xác nhận một lần nhấp chạy ổn định với USB/Android.
 - Giữ nguyên quy tắc **KHÔNG CODE THỪA**, không cài Ollama/mô hình lớn âm thầm và không tự cấp quyền cho điện thoại.
 
@@ -246,7 +249,7 @@ Bạn là kỹ sư tiếp quản Viral Hunter AI. Repository: https://github.com
 - `Cài đặt` gồm YouTube API, AI Ollama, Android / ADB, Facebook & TikTok. YouTube có lưu/thay/xóa key và kiểm tra kết nối; Ollama có URL/model và kiểm tra model; ADB có đường dẫn tùy chọn. Facebook/TikTok hiện dùng CSV/thao tác thủ công, không thêm token cho API chưa tích hợp.
 - `app_settings.py` lưu vào `.env` cục bộ, bảo toàn `DB_PATH`/trường khác và áp dụng cấu hình đang chạy. Key không điền sẵn vào UI, thông báo kết nối không lộ key; `.env` bị bỏ qua bởi Git nhưng không mã hóa. `settings_page.py` giữ hướng dẫn và liên kết chính thức.
 - Sáu màn hình của dashboard được chia tab theo công việc; không thêm dependency, schema hay dịch vụ mới. Các luồng Content Queue và chuyển Android vẫn giữ ý nghĩa `transferred` khác `posted`.
-- PR #5 đã gộp vào main sau khi CI của SHA cuối đạt; bằng chứng kiểm thử và commit nằm trong bảng nhật ký. Chưa xác nhận cài đặt thực tế Windows, API key của người dùng, Ollama của người dùng hoặc điện thoại Android thật. **S1 Growth Tracker V1 vẫn CHƯA BẮT ĐẦU**.
+- PR #5 đã gộp vào main sau khi CI của SHA cuối đạt; bằng chứng kiểm thử và commit nằm trong bảng nhật ký. Chưa xác nhận cài đặt thực tế Windows, API key của người dùng, Ollama của người dùng hoặc điện thoại Android thật. **S1 Theo dõi tăng trưởng V1 vẫn CHƯA BẮT ĐẦU**.
 
 
 ## 2026-12-24 — Một BAT duy nhất
@@ -255,11 +258,11 @@ Bạn là kỹ sư tiếp quản Viral Hunter AI. Repository: https://github.com
 - Quét YouTube: Cài đặt → YouTube API → Quét YouTube ngay; kiểm tra Android trong Dashboard. Lịch Task Scheduler cũ cần đổi sang `START_VIRAL_HUNTER.bat --scan` (sau lần khởi động đầu tiên).
 - Không thêm thư viện hoặc thay đổi database. Phạm vi độc lập với S1. Nghiệm thu: một BAT, mở Dashboard, quét và kiểm tra Android từ giao diện. Kiểm thử Windows thực tế còn chờ; PR/CI cần xác minh trước merge.
 
-## System Diagnostics V1 · 24/12/2026 · Chờ nghiệm thu
+## Chẩn đoán hệ thống V1 · 24/12/2026 · Chờ nghiệm thu
 
 Nhánh `feat/system-diagnostics`, mã triển khai `2ccde62` trên main `8df4145`. Tập trung kiểm tra
 dịch vụ, môi trường và sự cố từ launcher tới Dashboard. Sáu tab, log cục bộ có xoay vòng và
-báo cáo hỗ trợ đã có trong nhánh cục bộ. Không thay đổi schema hoặc triển khai Growth Tracker.
+báo cáo hỗ trợ đã có trong nhánh cục bộ. Không thay đổi schema hoặc triển khai Theo dõi tăng trưởng.
 
 50/50 test đạt trên Linux Python 3.12, gồm 38 test gốc. [PR #9](https://github.com/hoangnam-vb/viral-hunter/pull/9) đã mở. CI đạt trên 90fcde4. Tiếp theo cần chạy Windows và thiết bị Android
 thật, kiểm tra hiển thị desktop/mobile và chỉ merge khi được phép. Xem README.md để sử dụng và

@@ -144,10 +144,10 @@ The Streamlit dashboard has six sections in the sidebar. Long screens are split 
 | Screen | Tabs |
 |---|---|
 | **Radar xu hướng** | Bảng xếp hạng; Chi tiết & kiểm duyệt; Ý tưởng mới; Hướng dẫn |
-| **Nhập Facebook Reels** | Nhập CSV; Hướng dẫn & CSV mẫu |
-| **Content Queue** | Danh sách; Chi tiết & tiến độ; Thêm ý tưởng |
-| **Phân tích TikTok** | Nhập CSV & hướng dẫn; Theo chủ đề; Từng video |
-| **Đăng qua Android** | Kết nối; Chuyển video; Sau khi chuyển |
+| **Nhập Facebook Reels** | Kho video đã quét, Bổ sung Reels từ CSV; Hướng dẫn & CSV mẫu |
+| **Content Queue** | Danh sách; Chi tiết & tiến độ; Thêm ý tưởng, Kho video đã quét |
+| **Phân tích TikTok** | Kho video đã quét, TikTok đã đăng, Theo chủ đề, Từng video, CSV tùy chọn |
+| **Đăng qua Android** | Kết nối; Chuyển video; Sau khi chuyển, Kho video đã quét |
 | **Cài đặt** | YouTube API; AI Ollama; Android / ADB; Facebook & TikTok |
 
 The visual system uses a light, high-contrast teal/navy theme. Radar keeps accent-insensitive Vietnamese search, platform, age, score, confidence and rights filters; a selectable ranking table; compact KPIs; CSV export; and a per-video editorial review form. Select a video in **Bảng xếp hạng** before opening its detail or idea tab. After saving a review the page updates automatically.
@@ -168,7 +168,7 @@ The dashboard now includes **🎬 Content Queue** between Facebook import and Ti
 2. In **Content Queue → Danh sách**, select an item, then open **Chi tiết & tiến độ** to edit its original idea title, series/topic, and caption. Change status from **Ý tưởng** (`idea`) to **Đang sản xuất** (`production`), then **Sẵn sàng** (`ready`) when your own or licensed MP4 is prepared. This step does not download or grant rights to source footage.
 3. In **Đăng qua Android**, optionally select a queue item in `ready` status. Choose your local MP4, confirm rights, and transfer it via USB/ADB. A **successful transfer** changes that queue entry to `transferred` and records the destination path. It does not post or touch TikTok's Publish button.
 4. Open TikTok on **your Android phone**, upload and publish manually. Return to **Content Queue**, select **Đã đăng (tự xác nhận)** (`posted`), paste the actual HTTPS TikTok video link, and save. The system validates the TikTok link format but **does not verify that TikTok published or indexed the video**.
-5. To see your progress, filter by status. The counts distinguish unpublished ideas from self-confirmed posts. TikTok follower performance is still loaded separately from your own CSV, not fetched or attributed automatically in this version.
+5. To see your progress, filter by status. The counts distinguish unpublished ideas from self-confirmed posts. Enter TikTok metrics for posted videos directly in **TikTok đã đăng**. The app stores the latest totals locally by post URL. An optional CSV temporarily replaces the report.
 
 **Source retention:** YouTube reference rows may expire under data-retention rules. The queue keeps your independently written idea even when its source row is removed; its optional source link then disappears. Do not use a source reference as proof of reuse permission. The queue is a small extension of `core.py` and `dashboard.py`, with SQLite only; no new services, frameworks, or dependencies were added.
 
@@ -178,7 +178,7 @@ The dashboard now includes **🎬 Content Queue** between Facebook import and Ti
 
 Chạy **START_VIRAL_HUNTER.bat** rồi mở **🩺 Chẩn đoán hệ thống**. Chọn **Kiểm tra toàn bộ hệ thống**
 hoặc chỉ thử một dịch vụ trong **Kết nối API**. Kiểm tra YouTube dùng hạn mức. Ollama chỉ liệt kê
-model. Android chỉ liệt kê trạng thái thiết bị. TikTok và Facebook nhận CSV thủ công.
+model. Android chỉ liệt kê trạng thái thiết bị. Kho video đã quét đọc trực tiếp từ SQLite khi mở từng màn hình. Chọn video để thêm vào hàng đợi. CSV chỉ dùng cho dữ liệu bổ sung.
 Kiểm tra lại sau khi sửa lỗi hoặc đổi cấu hình. Màu xanh thể hiện kết quả lần kiểm tra đã ghi nhận.
 
 Lọc **Nhật ký hệ thống**, chọn sự kiện rồi mở **Chẩn đoán lỗi chi tiết**. Trong **Báo cáo hỗ trợ kỹ thuật**,

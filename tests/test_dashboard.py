@@ -110,6 +110,36 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(post.call_args.args[0], endpoint)
             self.assertEqual(post.call_args.kwargs['json']['model'], 'qwen3:8b')
 
+    def test_shared_scans_and_saved_tiktok_metrics_without_csv(self):
+        db = core.connect(self.db)
+        self.addCleanup(db.close)
+        core.initialize(db)
+        vid = core.upsert_video(db, platform='youtube', external_id='shared',
+                                url='https://www.youtube.com/watch?v=shared',
+                                title='Shared video', published_at=core.utc_now())
+        core.add_snapshot(db, vid, 100, observed_at='2025-01-01T00:00:00+00:00')
+        db.commit()
+        for page in ['🎬 Content Queue', '📥 Nhập Facebook Reels', '📱 Đăng qua Android',
+                     '🎯 Phân tích TikTok']:
+            app = self.app(page)
+            self.assertEqual(app.dataframe[0].value['Lượt xem'].tolist(), [100])
+        self.click(app, 'Thêm vào Content Queue')
+        item = core.list_queue_items(db)[0]
+        self.assertEqual(item['source_video_id'], vid)
+        core.add_snapshot(db, vid, 200)
+        db.commit()
+        core.update_queue_item(db, item['id'], title='Original', topic='pets', caption='',
+                               status='posted', tiktok_url='https://www.tiktok.com/@test/video/123')
+        app = self.app('🎯 Phân tích TikTok')
+        self.assertEqual(app.dataframe[0].value['Lượt xem'].tolist(), [200])
+        self.assertEqual(len(app.metric), 0)
+        app.number_input[0].set_value(1000)
+        app.number_input[1].set_value(25)
+        self.click(app, 'Lưu số liệu TikTok')
+        app = self.app('🎯 Phân tích TikTok')
+        self.assertEqual(float(app.metric[0].value), 25)
+        self.assertEqual(len(core.list_queue_items(db)), 1)
+
     def test_radar_to_queue_edit_works_after_tab_reorganization(self):
         db = core.connect(self.db)
         self.addCleanup(db.close)

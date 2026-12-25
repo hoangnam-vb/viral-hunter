@@ -83,6 +83,12 @@ def initialize(db):
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS tiktok_metrics (
+        video_url TEXT PRIMARY KEY,
+        views INTEGER NOT NULL CHECK(views >= 0),
+        new_follows INTEGER NOT NULL CHECK(new_follows >= 0),
+        profile_visits INTEGER NOT NULL CHECK(profile_visits >= 0)
+    );
     ''')
     db.commit()
 

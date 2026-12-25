@@ -2,6 +2,8 @@
 
 Viral Hunter AI giúp bạn tìm chủ đề đang thu hút người xem, chuẩn bị video và quản lý lịch đăng trên Facebook Reels và TikTok. **Radar dùng để tìm ý tưởng.** Phần mềm chỉ đăng tệp MP4 bạn đã chuẩn bị và có quyền sử dụng. Phần mềm không tải video nguồn về để đăng lại.
 
+![Sơ đồ quy trình tìm xu hướng, duyệt video, lên lịch, đăng và xác minh trên Facebook Reels và TikTok](docs/quy-trinh-dang-video.png)
+
 ## Bắt đầu trên Windows
 
 1. Tải [mã nguồn dạng ZIP](https://github.com/hoangnam-vb/viral-hunter/archive/refs/heads/main.zip) và giải nén vào thư mục có quyền ghi, ví dụ `Documents\ViralHunter`. Không chạy trực tiếp trong tệp ZIP.

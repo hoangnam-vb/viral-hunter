@@ -22,7 +22,7 @@ with diag.monitor('Dashboard'):
     from android_publisher import (AndroidDeviceError, connected_device,
                                    open_tiktok_on_phone, stage_video)
     from core import (connect, initialize, update_review, create_queue_item,
-                      list_queue_items, update_queue_item, record_android_transfer)
+                      list_queue_items, update_queue_item, schedule_video, confirm_post, transfer_to_channel)
     from import_reels import import_rows
     from scoring import compute_cards
     from settings_page import render_settings_page
@@ -372,8 +372,49 @@ def source_library(db):
         st.caption('Tất cả video đang hiển thị đã có trong Content Queue.')
 
 
+def channel_panel(db, item, publications):
+    st.subheader('Phân kênh')
+    st.caption('Mỗi video chỉ dùng một lần trên mỗi nền tảng. Kiểm tra đúng kênh trước khi lưu.')
+    if item['status'] not in ('ready', 'transferred', 'posted'):
+        st.info('Lưu trạng thái Sẵn sàng để chọn kênh.')
+        return
+    for column, (platform, label) in zip(st.columns(2), [('facebook', 'Facebook'), ('tiktok', 'TikTok')]):
+        key = f"{item['id']}_{platform}"
+        entry = publications.get((item['id'], platform))
+        with column:
+            st.markdown(f'**{label}**')
+            if entry:
+                st.text(entry['channel'])
+                if entry['url']:
+                    safe_source_button('Đã đăng · Xem bài', entry['url'])
+                    continue
+                st.caption('Đã chuyển Android' if entry['sent'] else 'Đã phân kênh')
+                with st.form('confirm_' + key):
+                    url = st.text_input(f'Link bài {label} đã đăng')
+                    if st.form_submit_button(f'Xác nhận đã đăng {label}'):
+                        try:
+                            confirm_post(db, item['id'], platform, url)
+                            st.rerun()
+                        except ValueError as exc:
+                            st.error(str(exc))
+            else:
+                channels = sorted({r['channel'] for r in publications.values()
+                                   if r['platform'] == platform and r['digest']})
+                with st.form('assign_' + key):
+                    channel = st.selectbox(f'Kênh {label}', channels, index=None,
+                                           accept_new_options=True, placeholder='Chọn hoặc nhập tên kênh')
+                    video = st.file_uploader('MP4 để kiểm tra trùng', type=['mp4'], key='file_' + key)
+                    if st.form_submit_button(f'Phân kênh {label}'):
+                        try:
+                            schedule_video(db, item['id'], platform, channel or '',
+                                           video.getbuffer() if video else None)
+                            st.rerun()
+                        except ValueError as exc:
+                            st.error(str(exc))
+
+
 def queue_page(db) -> None:
-    hero('Content Queue · Hàng đợi TikTok',
+    hero('Content Queue · Facebook & TikTok',
          'Từ ý tưởng gốc đến đăng bằng Android. Không tự động đăng hoặc sử dụng video nguồn.',
          '02 / Quản lý sản xuất')
     selected_summary = st.empty()
@@ -384,10 +425,11 @@ def queue_page(db) -> None:
     item = None
     with list_tab:
         items = list_queue_items(db)
+        publications = {(r['item_id'], r['platform']): r for r in db.execute('SELECT * FROM publications')}
         k1, k2, k3 = st.columns(3)
         k1.metric('Tổng ý tưởng', len(items))
-        k2.metric('Chưa đăng', sum(q['status'] != 'posted' for q in items))
-        k3.metric('Đã đăng · tự xác nhận', sum(q['status'] == 'posted' for q in items))
+        k2.metric('Đã đăng Facebook', sum(bool(r['url']) for r in publications.values() if r['platform'] == 'facebook'))
+        k3.metric('Đã đăng TikTok', sum(q['status'] == 'posted' for q in items))
         if not items:
             st.info('Chọn video trong tab Kho video đã quét hoặc mở Thêm ý tưởng.')
         else:
@@ -397,6 +439,9 @@ def queue_page(db) -> None:
             df = pd.DataFrame([{
                 'ID': q['id'], 'Ý tưởng': q['title'], 'Series': q['topic'],
                 'Trạng thái': QUEUE_LABELS[q['status']],
+                **{name: (('Đã đăng · ' if entry['url'] else 'Đã phân · ') + entry['channel']
+                          if (entry := publications.get((q['id'], network))) else 'Chưa phân')
+                   for network, name in [('facebook', 'Facebook'), ('tiktok', 'TikTok')]},
                 'Nguồn': q['source_platform'] or 'Tự tạo',
                 'Cập nhật (UTC)': q['updated_at'], 'Link TikTok': q['tiktok_url'],
             } for q in visible])
@@ -428,22 +473,21 @@ def queue_page(db) -> None:
                 topic = st.text_input('Chủ đề / series', value=item['topic'])
                 caption = st.text_area('Caption / hashtag cho video do bạn sản xuất',
                                        value=item['caption'], max_chars=4000)
-                status = st.selectbox('Trạng thái', list(QUEUE_LABELS),
-                                      index=list(QUEUE_LABELS).index(item['status']),
+                options = ['posted'] if item['status'] == 'posted' else ['idea', 'production', 'ready']
+                if item['status'] == 'transferred':
+                    options.append('transferred')
+                status = st.selectbox('Trạng thái', options, index=options.index(item['status']),
                                       format_func=lambda s: QUEUE_LABELS[s])
-                tiktok_url = st.text_input('Link TikTok sau khi bạn đã đăng',
-                                           value=item['tiktok_url'],
-                                           help='Chỉ đánh dấu Đã đăng khi bạn tự xác nhận và có link video thật.')
                 if st.form_submit_button('Lưu tiến độ', type='primary'):
                     try:
                         update_queue_item(db, item['id'], title=title, topic=topic,
-                                          caption=caption, status=status, tiktok_url=tiktok_url)
+                                          caption=caption, status=status, tiktok_url=item['tiktok_url'])
                         st.toast('Đã lưu tiến độ', icon='✅')
                         st.rerun()
                     except ValueError as exc:
                         diag.capture('Content Queue')
                         st.error(str(exc))
-            st.caption('Chỉ đánh dấu Đã chuyển Android sau khi chuyển MP4 thành công tại trang Đăng qua Android.')
+            channel_panel(db, item, publications)
 
     with new_tab:
         with st.form('new_queue_item'):
@@ -611,26 +655,27 @@ def android_page(db) -> None:
             st.info('Chưa kiểm tra kết nối trong phiên này.')
     with transfer_tab:
         st.caption('Chọn MP4 bạn có quyền sử dụng. Sau khi chuyển, mở tab Sau khi chuyển để đăng bằng điện thoại.')
-        queue_ready = [q for q in list_queue_items(db) if q['status'] in ('ready', 'transferred')]
-        queue_by_id = {q['id']: q for q in queue_ready}
-        queue_id = st.selectbox('Liên kết với Content Queue (tùy chọn)',
-                                [None, *queue_by_id],
-                                format_func=lambda value: 'Chuyển video độc lập' if value is None
-                                else f'#{value} · {queue_by_id[value]["title"][:70]}')
-        with st.form('android_handoff', border=True):
+        targets = {(r['item_id'], r['platform']): r for r in db.execute("""
+            SELECT p.*, q.title, q.caption FROM publications p JOIN content_queue q ON q.id=p.item_id
+            WHERE p.sent=0 AND p.url='' AND q.status IN ('ready','transferred','posted')""")}
+        target = st.selectbox('Video và kênh nhận', list(targets),
+                              format_func=lambda k: f"#{k[0]} · {k[1]} · {targets[k]['channel']} · {targets[k]['title']}")
+        if not targets:
+            st.info('Chưa có lượt chuyển mới. Mở Content Queue → Chi tiết & tiến độ → Phân kênh.')
+        with st.form(f'android_handoff_{target}', border=True):
             st.markdown('**Chuẩn bị gói chuyển sang điện thoại**')
             video = st.file_uploader('Video MP4 do bạn sở hữu hoặc đã được cấp phép',
-                                     type=['mp4'], key='phone_mp4')
+                                     type=['mp4'], key=f'phone_mp4_{target}')
             caption = st.text_area('Caption / hashtag', max_chars=4000,
-                                   value=queue_by_id[queue_id]['caption'] if queue_id else '',
-                                   key=f'phone_caption_{queue_id}',
+                                   value=targets[target]['caption'] if target else '',
+                                   key=f'phone_caption_{target}',
                                    placeholder='Mô tả ngắn, lời kêu gọi theo dõi, hashtag phù hợp...')
             rights = st.radio('Cơ sở quyền sử dụng', ['owned', 'licensed'], horizontal=True,
                               format_func=lambda v: 'Tôi sở hữu' if v == 'owned' else 'Được cấp phép')
             evidence = st.text_input('Bằng chứng / tham chiếu quyền sử dụng',
                                       help='Bắt buộc nếu video được cấp phép.')
             verified = st.checkbox('Tôi đã kiểm tra quyền hình ảnh, âm thanh và có quyền đăng video.')
-            send = st.form_submit_button('Chuyển video sang Android', type='primary',
+            send = st.form_submit_button('Chuyển video sang Android', type='primary', disabled=not target,
                                          use_container_width=True)
         if send:
             if video is None:
@@ -646,12 +691,13 @@ def android_page(db) -> None:
                         temp_path = Path(temp.name)
                         temp.write(video.getbuffer())
                     with st.spinner('Đang chuyển dữ liệu qua USB...'):
-                        result = stage_video(temp_path, caption=caption, rights_status=rights,
-                                             evidence=evidence, original_name=video.name)
+                        result = transfer_to_channel(
+                            db, *target, video.getbuffer(),
+                            lambda: stage_video(temp_path, caption=caption, rights_status=rights,
+                                                evidence=evidence, original_name=video.name))
                     st.session_state['last_transfer_path'] = result['remote_video']
-                    if queue_id is not None:
-                        record_android_transfer(db, queue_id, result['remote_video'])
-                    st.success('Đã chuyển video đến điện thoại. Chưa đăng lên TikTok.')
+                    st.session_state['last_channel'] = f"{target[1]} · {targets[target]['channel']}"
+                    st.rerun()
                 except (AndroidDeviceError, ValueError, OSError) as exc:
                     diag.capture('Android')
                     st.error(f'Không thể chuyển video: {exc}')
@@ -662,7 +708,8 @@ def android_page(db) -> None:
         st.subheader('Hoàn tất trên điện thoại')
         if st.session_state.get('last_transfer_path'):
             st.code(st.session_state['last_transfer_path'], language='text')
-            st.caption('TikTok → + → Tải lên → Movies/ViralHunter → kiểm tra nội dung → bạn nhấn Đăng.')
+            st.text(st.session_state.get('last_channel', ''))
+            st.caption('Kiểm tra đúng kênh trên điện thoại, chọn video trong Movies/ViralHunter rồi tự nhấn Đăng.')
         if not st.session_state.get('last_transfer_path'):
             st.info('Chưa có tệp được chuyển trong phiên này. Nếu video đã ở trên điện thoại, bạn có thể mở TikTok.')
         if st.button('📱 Mở ứng dụng TikTok trên điện thoại (không tự đăng)'):
@@ -673,7 +720,7 @@ def android_page(db) -> None:
                 st.error(f'Chưa thể mở TikTok: {exc}')
         st.caption('Hệ thống không điều khiển nút Đăng và không xác nhận video đã được xuất bản.')
         st.caption('Sau khi tự đăng thành công, mở Content Queue → Chi tiết & tiến độ, '
-                   'chọn Đã đăng và lưu link TikTok của video.')
+                   'xác nhận link bài đăng tại Phân kênh.')
 
 
 diag.SESSION.set(st.session_state.setdefault('diag_session', diag.uuid4().hex))

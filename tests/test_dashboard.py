@@ -110,6 +110,20 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(post.call_args.args[0], endpoint)
             self.assertEqual(post.call_args.kwargs['json']['model'], 'qwen3:8b')
 
+    def test_channel_forms_and_android_targets(self):
+        db = core.connect(self.db)
+        self.addCleanup(db.close)
+        core.initialize(db)
+        item = core.create_queue_item(db, 'Test')
+        core.update_queue_item(db, item, title='Test', topic='', caption='', status='ready')
+        app = self.app('🎬 Content Queue')
+        self.assertIn('Kênh Facebook', [w.label for w in app.selectbox])
+        core.schedule_video(db, item, 'facebook', 'FB1', b'video')
+        core.schedule_video(db, item, 'tiktok', 'TT1', b'video')
+        app = self.app('📱 Đăng qua Android')
+        targets = next(w for w in app.selectbox if w.label == 'Video và kênh nhận')
+        self.assertEqual(len(targets.options), 2)
+
     def test_shared_scans_and_saved_tiktok_metrics_without_csv(self):
         db = core.connect(self.db)
         self.addCleanup(db.close)

@@ -199,3 +199,12 @@ hoặc tạo ý tưởng thành công. Dùng **Tải lại nhật ký** để c�
 
 Nếu **Quét YouTube ngay** thất bại, sao chép mã tác vụ dưới thông báo rồi tìm mã đó
 trong **Trung tâm lỗi**. Chỉ chia sẻ mã lỗi, HTTP, lý do và endpoint. Không chia sẻ key.
+
+## Phân kênh Facebook và TikTok
+
+1. Trong Content Queue → Chi tiết & tiến độ, lưu trạng thái **Sẵn sàng**.
+2. Trong **Phân kênh**, nhập hoặc chọn tên kênh và chọn MP4 thành phẩm. Kiểm tra tên trước khi lưu vì ứng dụng khóa lựa chọn ngay khi phân kênh. Có thể chọn một kênh Facebook và một kênh TikTok cho cùng video.
+3. Nếu cần chuyển qua USB, chọn đúng video và kênh trong Đăng qua Android, chọn lại đúng MP4 rồi chuyển. Bạn tự kiểm tra tài khoản và đăng trên điện thoại.
+4. Quay lại **Phân kênh** và xác nhận link bài đăng riêng cho từng nền tảng. Cột Facebook và TikTok cho biết kênh đã chọn và trạng thái từng bài. Trạng thái Đã đăng trong bộ lọc cũ chỉ tính TikTok.
+
+Quy tắc áp dụng trong dashboard dùng chung một cơ sở dữ liệu SQLite. Ứng dụng đối chiếu mục hàng đợi và SHA-256 của MP4, không lưu bản video trong cơ sở dữ liệu. Đổi tên không làm thay đổi dấu nhận dạng. Tệp đã chỉnh sửa hoặc mã hóa lại ở mục khác có thể không được nhận diện. Bài TikTok cũ chỉ được khóa theo mục hàng đợi vì chưa có dấu nhận dạng tệp. Ứng dụng không kiểm soát đăng thủ công bên ngoài, công cụ dòng lệnh hoặc máy dùng cơ sở dữ liệu khác.

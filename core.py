@@ -1,6 +1,7 @@
 """Local persistence for metadata and user-supplied, licensed observations only."""
 from __future__ import annotations
 
+import hashlib
 import os
 import sqlite3
 from datetime import datetime, timezone, timedelta
@@ -83,6 +84,19 @@ def initialize(db):
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS publications (
+        item_id INTEGER NOT NULL REFERENCES content_queue(id),
+        platform TEXT NOT NULL CHECK(platform IN ('facebook','tiktok')),
+        channel TEXT NOT NULL,
+        digest TEXT,
+        sent INTEGER NOT NULL DEFAULT 0,
+        url TEXT NOT NULL DEFAULT '',
+        posted_at TEXT,
+        PRIMARY KEY(item_id, platform),
+        UNIQUE(platform, digest)
+    );
+    INSERT OR IGNORE INTO publications(item_id, platform, channel, url, posted_at)
+        SELECT id, 'tiktok', 'Kênh cũ', tiktok_url, updated_at FROM content_queue WHERE status='posted';
     CREATE TABLE IF NOT EXISTS tiktok_metrics (
         video_url TEXT PRIMARY KEY,
         views INTEGER NOT NULL CHECK(views >= 0),
@@ -171,6 +185,67 @@ def create_queue_item(db, title, topic='', source_video_id=None):
     return row.lastrowid
 
 
+def schedule_video(db, item_id, platform, channel, data):
+    """Reserve one channel per platform before any handoff."""
+    channel = channel.strip()
+    if platform not in ('facebook', 'tiktok') or not channel or not data:
+        raise ValueError('Chọn nền tảng, nhập tên kênh và chọn video MP4.')
+    digest = hashlib.sha256(data).hexdigest()
+    try:
+        with db:
+            db.execute('BEGIN IMMEDIATE')
+            item = db.execute('SELECT status FROM content_queue WHERE id=?', (item_id,)).fetchone()
+            if not item or item['status'] not in ('ready', 'transferred', 'posted'):
+                raise ValueError('Hãy lưu trạng thái Sẵn sàng trước khi phân kênh.')
+            existing = db.execute('''SELECT * FROM publications
+                WHERE platform=? AND (item_id=? OR digest=?)''', (platform, item_id, digest)).fetchone()
+            if existing:
+                raise ValueError(f"Video đã được phân cho kênh {existing['channel']} "
+                                 f"ở mục #{existing['item_id']} trên nền tảng này.")
+            if db.execute('SELECT 1 FROM publications WHERE item_id=? AND digest<>?',
+                          (item_id, digest)).fetchone():
+                raise ValueError('Mục này đã gắn với một tệp MP4 khác.')
+            db.execute('INSERT INTO publications(item_id, platform, channel, digest) VALUES(?,?,?,?)',
+                       (item_id, platform, channel, digest))
+    except sqlite3.IntegrityError as exc:
+        raise ValueError('Không thể phân kênh cho video này.') from exc
+
+
+def confirm_post(db, item_id, platform, url):
+    with db:
+        _confirm_post(db, item_id, platform, url)
+
+
+def _confirm_post(db, item_id, platform, url):
+    url = url.strip()
+    hosts = {'facebook': ('facebook.com', 'www.facebook.com', 'm.facebook.com', 'fb.watch'),
+             'tiktok': ('tiktok.com', 'www.tiktok.com', 'vm.tiktok.com', 'vt.tiktok.com', 'm.tiktok.com')}
+    parsed = urlsplit(url)
+    if (parsed.scheme != 'https' or parsed.hostname not in hosts.get(platform, ())
+            or parsed.username is not None or not parsed.path.strip('/')):
+        raise ValueError('Cần đường dẫn HTTPS của bài đăng đúng nền tảng.')
+    if db.execute('''UPDATE publications SET url=?, posted_at=?
+                     WHERE item_id=? AND platform=? AND url='' ''',
+                  (url, utc_now(), item_id, platform)).rowcount != 1:
+        raise ValueError('Video đã xác nhận đăng hoặc chưa được phân kênh.')
+    if platform == 'tiktok':
+        db.execute("UPDATE content_queue SET status='posted', tiktok_url=?, updated_at=? WHERE id=?",
+                   (url, utc_now(), item_id))
+
+
+def transfer_to_channel(db, item_id, platform, data, send):
+    # Keep validation and the handoff serialized across Streamlit sessions.
+    with db:
+        if db.execute("""UPDATE publications SET sent=1 WHERE item_id=? AND platform=?
+                         AND sent=0 AND url='' AND digest=?""",
+                      (item_id, platform, hashlib.sha256(data).hexdigest())).rowcount != 1:
+            raise ValueError('Tệp không khớp, chưa phân kênh hoặc đã chuyển / đăng.')
+        result = send()
+        if platform == 'tiktok':
+            record_android_transfer(db, item_id, result['remote_video'])
+        return result
+
+
 def update_queue_item(db, item_id, *, title, topic, caption, status, tiktok_url=''):
     row = db.execute('SELECT status FROM content_queue WHERE id=?', (item_id,)).fetchone()
     if not row:
@@ -179,22 +254,29 @@ def update_queue_item(db, item_id, *, title, topic, caption, status, tiktok_url=
         raise ValueError('Trạng thái không hợp lệ. Chỉ chuyển Android thành công mới được đánh dấu Đã chuyển.')
     if not title.strip():
         raise ValueError('Tiêu đề không được để trống.')
-    if status == 'posted':
-        parsed = urlsplit(tiktok_url.strip())
-        host = (parsed.hostname or '').lower()
-        if (parsed.scheme != 'https' or parsed.username or parsed.password or
-                host not in ('tiktok.com', 'www.tiktok.com', 'vm.tiktok.com', 'vt.tiktok.com',
-                             'm.tiktok.com') or not parsed.path.strip('/')):
-            raise ValueError('Đã đăng cần có đường dẫn TikTok HTTPS hợp lệ do bạn xác nhận.')
-    else:
-        tiktok_url = ''
-    db.execute('''
-        UPDATE content_queue
-        SET title=?, topic=?, caption=?, status=?, tiktok_url=?, updated_at=?
-        WHERE id=?
-    ''', (title.strip(), topic.strip(), caption.strip(), status, tiktok_url.strip(),
-          utc_now(), item_id))
-    db.commit()
+    with db:
+        db.execute('BEGIN IMMEDIATE')
+        old = db.execute('SELECT * FROM publications WHERE item_id=?', (item_id,)).fetchall()
+        tt = next((entry for entry in old if entry['platform'] == 'tiktok'), None)
+        if tt and tt['url']:
+            if status != 'posted' or tiktok_url.strip() != tt['url']:
+                raise ValueError('Không thể xóa hoặc đổi bài TikTok đã xác nhận.')
+        elif status == 'posted':
+            if tt or old:
+                raise ValueError('Xác nhận đăng trong mục Phân kênh.')
+            # Compatibility for legacy clients that submit a TikTok link directly.
+            db.execute("INSERT INTO publications(item_id,platform,channel) VALUES(?, 'tiktok', 'Kênh cũ')",
+                       (item_id,))
+            _confirm_post(db, item_id, 'tiktok', tiktok_url)
+        if status != 'posted':
+            tiktok_url = ''
+        db.execute('''
+            UPDATE content_queue
+            SET title=?, topic=?, caption=?, status=?, tiktok_url=?, updated_at=?
+            WHERE id=?
+        ''', (title.strip(), topic.strip(), caption.strip(), status, tiktok_url.strip(),
+              utc_now(), item_id))
+
 
 
 def record_android_transfer(db, item_id, remote_video):

@@ -208,3 +208,7 @@ trong **Trung tâm lỗi**. Chỉ chia sẻ mã lỗi, HTTP, lý do và endpoint
 4. Quay lại **Phân kênh** và xác nhận link bài đăng riêng cho từng nền tảng. Cột Facebook và TikTok cho biết kênh đã chọn và trạng thái từng bài. Trạng thái Đã đăng trong bộ lọc cũ chỉ tính TikTok.
 
 Quy tắc áp dụng trong dashboard dùng chung một cơ sở dữ liệu SQLite. Ứng dụng đối chiếu mục hàng đợi và SHA-256 của MP4, không lưu bản video trong cơ sở dữ liệu. Đổi tên không làm thay đổi dấu nhận dạng. Tệp đã chỉnh sửa hoặc mã hóa lại ở mục khác có thể không được nhận diện. Bài TikTok cũ chỉ được khóa theo mục hàng đợi vì chưa có dấu nhận dạng tệp. Ứng dụng không kiểm soát đăng thủ công bên ngoài, công cụ dòng lệnh hoặc máy dùng cơ sở dữ liệu khác.
+
+### Lịch sử đăng
+
+Mở **Lịch sử đăng**, chọn TikTok hoặc Facebook Reels rồi chọn tên kênh. Dùng tên riêng cho từng tài khoản trên cùng nền tảng. Danh sách chỉ tính bài đã xác nhận bằng link, sắp theo thời điểm xác nhận (giờ Việt Nam). Bài cũ thiếu thông tin kênh được tách riêng. Ứng dụng không tự lấy bài đăng từ mạng xã hội.

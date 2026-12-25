@@ -110,6 +110,26 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(post.call_args.args[0], endpoint)
             self.assertEqual(post.call_args.kwargs['json']['model'], 'qwen3:8b')
 
+    def test_history_separates_channels_platforms_and_pending_posts(self):
+        db = core.connect(self.db)
+        self.addCleanup(db.close)
+        core.initialize(db)
+        for n, channel in enumerate(['A', 'B', 'A', 'C']):
+            item = core.create_queue_item(db, str(n))
+            core.update_queue_item(db, item, title=f'Clip {n}', topic='', caption='', status='ready')
+            for network in ('tiktok', 'facebook'):
+                core.schedule_video(db, item, network, channel, str(n).encode())
+                if n != 3 and (network == 'tiktok' or n == 0):
+                    core.confirm_post(db, item, network, f'https://www.{network}.com/video/{n}')
+        app = self.app('🕘 Lịch sử đăng')
+        self.assertEqual(app.dataframe[0].value['Video'].tolist(), ['Clip 2', 'Clip 0'])
+        app.selectbox(key='history_tiktok').select('B').run()
+        self.assertEqual(app.dataframe[0].value['Video'].tolist(), ['Clip 1'])
+        app.selectbox(key='history_tiktok').select('C').run()
+        self.assertFalse(app.dataframe)
+        next(r for r in app.radio if r.label == 'Nền tảng đăng').set_value('facebook').run()
+        self.assertEqual(app.dataframe[0].value['Bài đăng'].tolist(), ['https://www.facebook.com/video/0'])
+
     def test_channel_forms_and_android_targets(self):
         db = core.connect(self.db)
         self.addCleanup(db.close)

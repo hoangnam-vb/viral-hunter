@@ -21,7 +21,7 @@ with diag.monitor('Dashboard'):
     from app_settings import load_settings, configured_youtube_key
     from android_publisher import (AndroidDeviceError, connected_device,
                                    open_tiktok_on_phone, stage_video)
-    from core import (connect, initialize, update_review, create_queue_item,
+    from core import (VN_TIME, connect, initialize, update_review, create_queue_item,
                       list_queue_items, update_queue_item, schedule_video, confirm_post, transfer_to_channel)
     from import_reels import import_rows
     from scoring import compute_cards
@@ -413,6 +413,48 @@ def channel_panel(db, item, publications):
                             st.error(str(exc))
 
 
+def history_page(db):
+    hero('Lịch sử đăng video', 'Xem các bài đã xác nhận theo từng kênh, mới nhất trước.',
+         'TikTok · Facebook Reels')
+    networks = {'tiktok': 'TikTok', 'facebook': 'Facebook Reels'}
+    platform = st.radio('Nền tảng đăng', list(networks), format_func=networks.get, horizontal=True)
+    channels = [r['channel'] for r in db.execute("""
+        SELECT DISTINCT channel FROM publications
+        WHERE platform=? AND digest IS NOT NULL ORDER BY channel COLLATE NOCASE
+    """, (platform,))]
+    if db.execute('SELECT 1 FROM publications WHERE platform=? AND digest IS NULL',
+                  (platform,)).fetchone():
+        channels.append('')
+    if not channels:
+        st.info('Chưa có kênh trên nền tảng này. Mở Content Queue → Chi tiết & tiến độ → Phân kênh.')
+        return
+    channel = st.selectbox('Kênh đăng', channels, key=f'history_{platform}',
+                           format_func=lambda name: name or 'Bài cũ chưa rõ kênh')
+    if not channel:
+        st.caption('Các bài cũ chưa có tên kênh. Thời gian hiển thị là lần cập nhật đã lưu.')
+    rows = db.execute("""
+        SELECT p.item_id, p.posted_at, p.url, q.title, q.topic
+        FROM publications p JOIN content_queue q ON q.id=p.item_id
+        WHERE p.platform=? AND p.url<>'' AND p.posted_at IS NOT NULL
+          AND CASE WHEN p.digest IS NULL THEN '' ELSE p.channel END = ?
+        ORDER BY p.posted_at DESC, p.item_id DESC
+    """, (platform, channel)).fetchall()
+    if not rows:
+        st.info('Kênh này chưa có bài được xác nhận. Sau khi đăng, lưu link bài trong Phân kênh.')
+        return
+    st.subheader(f'{len(rows)} video đã đăng')
+    st.caption('Giờ Việt Nam (UTC+7) · Chỉ tính bài đã lưu link trong Viral Hunter.')
+    data = pd.DataFrame([{
+        'Video': row['title'],
+        'Xác nhận lúc' if channel else 'Cập nhật lúc':
+            pd.Timestamp(row['posted_at']).tz_convert(VN_TIME).strftime('%d/%m/%Y %H:%M'),
+        'Bài đăng': row['url'], 'Chủ đề': row['topic'], 'ID': row['item_id'],
+    } for row in rows])
+    st.dataframe(data, hide_index=True, width='stretch', column_config={
+        'Bài đăng': st.column_config.LinkColumn('Bài đăng', display_text='Mở bài'),
+    })
+
+
 def queue_page(db) -> None:
     hero('Content Queue · Facebook & TikTok',
          'Từ ý tưởng gốc đến đăng bằng Android. Không tự động đăng hoặc sử dụng video nguồn.',
@@ -738,9 +780,9 @@ with st.sidebar:
       <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/>
       <path d="M12 12L22 2"/></svg>Viral Hunter <b>AI</b></div>''', unsafe_allow_html=True)
     st.divider()
-    icons = ['radar', 'upload_file', 'movie', 'monitoring', 'smartphone',
+    icons = ['radar', 'upload_file', 'movie', 'history', 'monitoring', 'smartphone',
              'settings', 'vital_signs', 'bug_report']
-    pages = ['📈 Radar xu hướng', '📥 Nhập Facebook Reels', '🎬 Content Queue',
+    pages = ['📈 Radar xu hướng', '📥 Nhập Facebook Reels', '🎬 Content Queue', '🕘 Lịch sử đăng',
              '🎯 Phân tích TikTok', '📱 Đăng qua Android', '⚙️ Cài đặt',
              '🩺 Chẩn đoán hệ thống', '🚨 Trung tâm lỗi']
     page = st.radio('Điều hướng', pages, key='navigation', label_visibility='collapsed',
@@ -773,6 +815,8 @@ with diag.monitor(page):
                 reels_page(connection)
             elif page == '🎬 Content Queue':
                 queue_page(connection)
+            elif page == '🕘 Lịch sử đăng':
+                history_page(connection)
             else:
                 android_page(connection)
         finally:

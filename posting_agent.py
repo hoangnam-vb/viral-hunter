@@ -9,12 +9,13 @@ from urllib.parse import urlsplit
 import requests
 from dotenv import dotenv_values
 
+from tiktok_phone import Phone, verify, AndroidDeviceError, own_profile
 from core import HOME, VN_TIME, connect, initialize, utc_now, _confirm_post
 from app_settings import load_settings
 
 OUTBOX = HOME / 'media' / 'approved'
 GRAPH = 'https://graph.facebook.com/v23.0'
-TT = 'https://open.tiktokapis.com/v2/post/publish/'
+
 
 
 def token(platform, channel):
@@ -80,7 +81,7 @@ def reserve(db, c, due, digest, name, method):
                    (item, platform, channel, digest))
         db.execute("""INSERT INTO agent_jobs(platform,channel,due,item_id,filename,digest,caption,state,method)
                       VALUES(?,?,?,?,?,?,?,?,?)""", (platform, channel, due, item, name, digest, caption,
-                      'review' if platform == 'tiktok' else 'planned', method))
+                      'planned', method))
 
 
 def plan(db, now):
@@ -92,7 +93,7 @@ def plan(db, now):
         due = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
         if due < now:
             due += timedelta(days=1)
-        if db.execute("SELECT 1 FROM agent_jobs WHERE platform=? AND channel=? AND state IN ('planned','review','sending','processing','check')",
+        if db.execute("SELECT 1 FROM agent_jobs WHERE platform=? AND channel=? AND state IN ('planned','review','sending','processing','check','profile')",
                       (c['platform'], c['channel'])).fetchone():
             continue
         if pool is None:
@@ -108,19 +109,7 @@ def api(url, secret, method='POST', **kwargs):
     response = requests.request(method, url, headers={'Authorization': 'Bearer ' + secret},
                                 timeout=60, allow_redirects=False, **kwargs)
     response.raise_for_status()
-    obj = response.json()
-    if url.startswith(TT):
-        if obj['error']['code'] != 'ok':
-            raise ValueError('TikTok')
-        return obj['data']
-    return obj
-
-
-def creator(secret, channel):
-    info = api(TT + 'creator_info/query/', secret, json={})
-    if info['creator_username'].casefold() != channel.casefold():
-        raise ValueError('Sai tài khoản')
-    return info
+    return response.json()
 
 
 def publish(job, secret, data):
@@ -141,21 +130,7 @@ def publish(job, secret, data):
                    video_state='PUBLISHED', description=job['caption']))['success']:
             raise ValueError('Finish')
         return remote
-    info = creator(secret, job['channel'])
-    if job['privacy'] not in info['privacy_level_options']:
-        raise ValueError('Privacy')
-    chunk = min(size, 32 * 1024**2)
-    count = size // chunk
-    start = api(TT + 'video/init/', secret, json={
-        'post_info': dict(title=job['caption'], privacy_level=job['privacy'],
-                          disable_comment=True, disable_duet=True, disable_stitch=True),
-        'source_info': dict(source='FILE_UPLOAD', video_size=size, chunk_size=chunk, total_chunk_count=count)})
-    for i in range(count):
-        left, right = i * chunk, size if i == count - 1 else (i + 1) * chunk
-        response = requests.put(start['upload_url'], data=data[left:right], timeout=180,
-                                headers={'Content-Type': 'video/mp4', 'Content-Range': f'bytes {left}-{right-1}/{size}'})
-        response.raise_for_status()
-    return start['publish_id']
+    raise ValueError('Facebook only')
 
 
 def status(job, secret):
@@ -166,15 +141,25 @@ def status(job, secret):
             return info['permalink_url']
         if phase == 'error':
             raise ValueError('Facebook')
-    else:
-        info = api(TT + 'status/fetch/', secret, json={'publish_id': job['remote']})
-        if info['status'] == 'FAILED':
-            raise ValueError('TikTok')
-        ids = info.get('publicaly_available_post_id') or info.get('publicly_available_post_id')
-        if info['status'] == 'PUBLISH_COMPLETE' and ids:
-            return f"https://www.tiktok.com/@{job['channel']}/video/{ids[0]}"
-        if info['status'] == 'PUBLISH_COMPLETE':
-            raise ValueError('No public URL')
+
+
+def check_profiles(db):
+    pending = db.execute("""SELECT p.* FROM publications p
+        LEFT JOIN agent_jobs j USING(item_id,platform)
+        LEFT JOIN agent_channels c ON c.platform=p.platform AND c.channel=p.channel
+        WHERE p.platform='tiktok' AND p.posted_at IS NULL AND p.digest IS NOT NULL AND
+        ((j.id IS NULL AND p.sent=1) OR (j.state='profile' AND c.enabled=1))""").fetchall()
+    if pending:
+        try:
+            phone = Phone()
+            nodes = phone.profile()
+            for row in pending:
+                if not verify(db, row, nodes) and own_profile(nodes, row['channel']):
+                    detail = phone.inspect_tiles(nodes, row['channel'], row['digest'])
+                    verify(db, row, detail)
+                    break
+        except AndroidDeviceError:
+            pass
 
 
 def tick(db, now):
@@ -191,13 +176,28 @@ def tick(db, now):
                        (due.isoformat(), late['id']))
         db.execute("UPDATE agent_jobs SET state='check' WHERE state='sending' AND due<?",
                    ((now - timedelta(hours=1)).isoformat(),))
+    check_profiles(db)
     jobs = db.execute("""SELECT j.* FROM agent_jobs j JOIN agent_channels c USING(platform,channel)
         JOIN publications p USING(item_id,platform,channel)
         WHERE c.enabled=1 AND p.url='' AND j.state IN ('planned','processing') AND j.due<=?""",
         (now.isoformat(),)).fetchall()
     for job in jobs:
-        secret = token(job['platform'], job['channel'])
-        if not secret:
+        android = job['platform'] == 'tiktok'
+        secret = None if android else token('facebook', job['channel'])
+        if not android and not secret:
+            continue
+        if android and not db.execute('SELECT 1 FROM phone_opt_in WHERE channel=?', (job['channel'],)).fetchone():
+            continue
+        if android and job['state'] == 'planned':
+            try:
+                phone = Phone()
+                if not own_profile(phone.profile(), job['channel']):
+                    continue
+            except AndroidDeviceError:
+                continue
+        if android and job['state'] == 'processing':
+            with db:
+                db.execute("UPDATE agent_jobs SET state='check' WHERE id=?", (job['id'],))
             continue
         if job['state'] == 'processing':
             try:
@@ -224,13 +224,22 @@ def tick(db, now):
             data = path.read_bytes()
             if hashlib.sha256(data).hexdigest() != job['digest']:
                 raise ValueError('File changed')
-            remote = publish(job, secret, data)
-        except (requests.RequestException, OSError, KeyError, ValueError, TypeError):
+            if android:
+                remote = phone.send(job, path)
+            else:
+                remote = publish(job, secret, data)
+        except (AndroidDeviceError, requests.RequestException, OSError, KeyError, ValueError, TypeError):
             with db:
                 db.execute("UPDATE agent_jobs SET state='check' WHERE id=?", (job['id'],))
         else:
             with db:
-                db.execute("UPDATE agent_jobs SET state='processing', remote=? WHERE id=?", (remote, job['id']))
+                db.execute("UPDATE agent_jobs SET state=?, remote=? WHERE id=?",
+                           ('profile' if android else 'processing', remote, job['id']))
+            if android:
+                try:
+                    verify(db, job, phone.profile())
+                except AndroidDeviceError:
+                    pass
     plan(db, now)
 
 

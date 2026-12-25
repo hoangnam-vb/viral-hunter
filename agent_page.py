@@ -6,11 +6,11 @@ import streamlit as st
 import re
 import time as clock_timequests
 
-from posting_agent import OUTBOX, creator, token
+from posting_agent import OUTBOX, token
 from core import HOME, confirm_post
 
 LABELS = {'facebook': 'Facebook Reels', 'tiktok': 'TikTok'}
-STATES = {'review': 'Chờ duyệt', 'planned': 'Đã xếp lịch', 'sending': 'Đang gửi',
+STATES = {'profile': 'Đang xác minh hồ sơ', 'review': 'Lịch cũ · Hủy để đặt lại', 'planned': 'Đã xếp lịch', 'sending': 'Đang gửi',
           'processing': 'Đang xử lý', 'check': 'Cần kiểm tra', 'done': 'Đã đăng'}
 
 
@@ -30,17 +30,20 @@ def render(db):
         channel = st.text_input('ID Trang Facebook' if network == 'facebook' else 'Tên TikTok không có @').strip()
         if network == 'tiktok':
             channel = channel.lower()
-            st.caption('TikTok cần duyệt từng video trước khi gửi. Chỉ dùng cho nội dung phi thương mại.')
+            st.caption('Kết nối một Android qua USB, mở khóa và để TikTok ở đúng tài khoản. Agent sẽ nhấn Đăng với quyền riêng tư hiện có trên máy và dùng caption bỏ dấu kèm mã nhận diện công khai.')
         if channel and re.fullmatch(r'[0-9]+' if network == 'facebook' else r'[a-z0-9_.]+', channel):
-            key = 'AGENT_' + network.upper() + '_' + channel.upper().replace('.', '_')
-            st.caption('Đặt access token trong tệp .env trên máy, dưới tên biến sau')
-            st.code(key)
+            if network == 'facebook':
+                key = 'AGENT_' + network.upper() + '_' + channel.upper().replace('.', '_')
+                st.caption('Đặt access token trong tệp .env trên máy, dưới tên biến sau')
+                st.code(key)
             topic = st.text_input('Từ khóa bắt buộc trong tên tệp (để trống để chọn từ toàn bộ kho)')
             clock = st.time_input('Giờ đăng hằng ngày', value=time(19, 30))
-            consent = st.checkbox('Tôi có quyền đăng các MP4 này và cho phép agent đăng theo lịch trên kênh đã chọn.')
+            consent = st.checkbox('Tôi có quyền đăng các MP4 này và cho phép agent đăng theo lịch trên kênh đã chọn.', key=f'consent_{network}_{channel}')
             if st.button('Bật lịch hằng ngày', disabled=not consent):
                 OUTBOX.mkdir(parents=True, exist_ok=True)
                 with db:
+                    if network == 'tiktok':
+                        db.execute("INSERT OR IGNORE INTO phone_opt_in VALUES(?)", (channel,))
                     db.execute("""INSERT INTO agent_channels VALUES(?,?,?,?,1)
                         ON CONFLICT(platform,channel) DO UPDATE SET topic=excluded.topic,
                         clock=excluded.clock,enabled=1""", (network, channel, topic.strip(), clock.strftime('%H:%M')))
@@ -55,7 +58,10 @@ def render(db):
         net, name = c['platform'], c['channel']
         left, right = st.columns([3, 1])
         left.text(f"{LABELS[net]} · {name} · {c['clock']} · {c['topic'] or 'Tất cả'}")
-        if not token(net, name):
+        if net == 'tiktok' and not db.execute('SELECT 1 FROM phone_opt_in WHERE channel=?', (name,)).fetchone():
+            left.warning('Lịch cũ bị khóa. Thêm lại kênh để cho phép đăng trên điện thoại.')
+            continue
+        if net == 'facebook' and not token(net, name):
             left.warning('Thiếu token. Agent chỉ xếp lịch.')
         if right.button('Tạm dừng' if c['enabled'] else 'Tiếp tục', key=f'pause_{net}_{name}'):
             with db:
@@ -67,9 +73,11 @@ def render(db):
         with st.container(border=True):
             st.text(f"{job['due'][:16].replace('T', ' ')} · {LABELS[job['platform']]} · {job['channel']}")
             st.text(f"{job['filename']} · {job['method']} · {STATES[job['state']]}")
-            if job['state'] == 'review':
-                review(db, job)
-            if job['state'] == 'check':
+            if job['platform'] == 'tiktok':
+                st.caption('Mã nhận diện trong caption · ' + marker(job['digest']))
+            if job['state'] == 'profile':
+                st.info('Đã nhấn Đăng. Đang tìm video trên hồ sơ. Không gửi lại khi chưa xác minh.')
+            if job['state'] in ('check', 'profile'):
                 st.warning('Kiểm tra bài trên kênh trước khi xử lý. Agent không tự gửi lại.')
                 link = st.text_input('Link bài đã xuất bản', key=f'link_{key}')
                 if st.button('Xác nhận bài', key=f'confirm_{key}'):
@@ -82,10 +90,10 @@ def render(db):
                         st.error(str(exc))
                 checked = st.checkbox('Tôi đã kiểm tra trên kênh và chắc chắn bài chưa đăng.',
                                       key=f'checked_{key}')
-                if st.button('Xếp lại sau khi kiểm tra', disabled=not checked, key=f'retry_{key}'):
+                if st.button('Xếp lại sau khi kiểm tra', disabled=not checked or job['state']=='profile', key=f'retry_{key}'):
                     with db:
                         db.execute("UPDATE agent_jobs SET state=?, remote=NULL WHERE id=? AND state='check'",
-                                   ('review' if job['platform'] == 'tiktok' else 'planned', key))
+                                   ('planned', key))
                     st.rerun()
             if job['state'] in ('planned', 'review') and st.button('Hủy lịch', key=f'cancel_{key}'):
                 with db:
@@ -96,31 +104,3 @@ def render(db):
                                    (job['platform'], job['channel']))
                 st.rerun()
     st.caption('Hủy lịch cũng tạm dừng kênh. Xem bài đã đăng trong Lịch sử đăng.')
-
-
-def review(db, job):
-    key = job['id']
-    if not st.checkbox('Xem và duyệt TikTok', key=f'preview_{key}'):
-        return
-    path = OUTBOX / job['filename']
-    secret = token('tiktok', job['channel'])
-    if not secret or not path.is_file() or path.is_symlink():
-        st.warning('Thiếu token hoặc video.')
-        return
-    try:
-        account = creator(secret, job['channel'])
-    except (requests.RequestException, KeyError, ValueError):
-        st.error('Không xác minh được tài khoản hoặc quyền video.publish.')
-        return
-    st.text(account['creator_nickname'])
-    st.video(str(path))
-    caption = st.text_input('Caption TikTok', job['caption'], key=f'title_{key}', max_chars=2200)
-    privacy = st.selectbox('Ai có thể xem?', account['privacy_level_options'], index=None, key=f'privacy_{key}')
-    st.caption('Tắt bình luận, Duet và Stitch. Chỉ dùng cho video không quảng cáo.')
-    ok = st.checkbox('Tôi đồng ý đăng video này và tuân thủ chính sách sử dụng nhạc của TikTok.',
-                     key=f'ok_{key}')
-    if st.button('Duyệt đăng theo lịch', key=f'yes_{key}', disabled=not (privacy and ok)):
-        with db:
-            db.execute("UPDATE agent_jobs SET privacy=?, caption=?, state='planned' WHERE id=? AND state='review'",
-                       (privacy, caption, key))
-        st.rerun()

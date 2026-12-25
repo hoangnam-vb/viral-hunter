@@ -385,6 +385,9 @@ def channel_panel(db, item, publications):
             st.markdown(f'**{label}**')
             if entry:
                 st.text(entry['channel'])
+                if entry['posted_at'] and not entry['url']:
+                    st.success('Đã xác minh qua hồ sơ Android · chưa có link')
+                    continue
                 if entry['url']:
                     safe_source_button('Đã đăng · Xem bài', entry['url'])
                     continue
@@ -437,9 +440,9 @@ def history_page(db):
     if not channel:
         st.caption('Các bài cũ chưa có tên kênh. Thời gian hiển thị là lần cập nhật đã lưu.')
     rows = db.execute("""
-        SELECT p.item_id, p.posted_at, p.url, q.title, q.topic
+        SELECT p.item_id, p.posted_at, p.url, p.digest, q.title, q.topic
         FROM publications p JOIN content_queue q ON q.id=p.item_id
-        WHERE p.platform=? AND p.url<>'' AND p.posted_at IS NOT NULL
+        WHERE p.platform=? AND p.posted_at IS NOT NULL
           AND CASE WHEN p.digest IS NULL THEN '' ELSE p.channel END = ?
         ORDER BY p.posted_at DESC, p.item_id DESC
     """, (platform, channel)).fetchall()
@@ -447,7 +450,7 @@ def history_page(db):
         st.info('Kênh này chưa có bài được xác nhận. Sau khi đăng, lưu link bài trong Phân kênh.')
         return
     st.subheader(f'{len(rows)} video đã đăng')
-    st.caption('Giờ Việt Nam (UTC+7) · Chỉ tính bài đã lưu link trong Viral Hunter.')
+    st.caption('Giờ Việt Nam (UTC+7) · Bài xác minh trên Android có thể chưa có link.')
     data = pd.DataFrame([{
         'Video': row['title'],
         'Xác nhận lúc' if channel else 'Cập nhật lúc':
@@ -485,7 +488,7 @@ def queue_page(db) -> None:
             df = pd.DataFrame([{
                 'ID': q['id'], 'Ý tưởng': q['title'], 'Series': q['topic'],
                 'Trạng thái': QUEUE_LABELS[q['status']],
-                **{name: (('Đã đăng · ' if entry['url'] else 'Đã phân · ') + entry['channel']
+                **{name: (('Đã đăng · ' if entry['posted_at'] else 'Đã phân · ') + entry['channel']
                           if (entry := publications.get((q['id'], network))) else 'Chưa phân')
                    for network, name in [('facebook', 'Facebook'), ('tiktok', 'TikTok')]},
                 'Nguồn': q['source_platform'] or 'Tự tạo',
@@ -596,7 +599,7 @@ def performance_page(db) -> None:
     with library:
         source_library(db)
     with entry:
-        posted = {q['tiktok_url']: q for q in list_queue_items(db) if q['status'] == 'posted'}
+        posted = {q['tiktok_url']: q for q in list_queue_items(db) if q['status'] == 'posted' and q['tiktok_url']}
         if not posted:
             st.info('Đánh dấu Đã đăng và lưu link TikTok trong Content Queue để nhập số liệu tại đây.')
         else:
@@ -700,6 +703,7 @@ def android_page(db) -> None:
         else:
             st.info('Chưa kiểm tra kết nối trong phiên này.')
     with transfer_tab:
+        from tiktok_phone import marker
         st.caption('Chọn MP4 bạn có quyền sử dụng. Sau khi chuyển, mở tab Sau khi chuyển để đăng bằng điện thoại.')
         targets = {(r['item_id'], r['platform']): r for r in db.execute("""
             SELECT p.*, q.title, q.caption FROM publications p JOIN content_queue q ON q.id=p.item_id
@@ -708,6 +712,8 @@ def android_page(db) -> None:
                               format_func=lambda k: f"#{k[0]} · {k[1]} · {targets[k]['channel']} · {targets[k]['title']}")
         if not targets:
             st.info('Chưa có lượt chuyển mới. Mở Content Queue → Chi tiết & tiến độ → Phân kênh.')
+        if target and target[1] == 'tiktok':
+            st.info('Giữ mã này trong caption khi đăng để agent tự kiểm tra hồ sơ · ' + marker(targets[target]['digest']))
         with st.form(f'android_handoff_{target}', border=True):
             st.markdown('**Chuẩn bị gói chuyển sang điện thoại**')
             video = st.file_uploader('Video MP4 do bạn sở hữu hoặc đã được cấp phép',
@@ -736,6 +742,8 @@ def android_page(db) -> None:
                     with tempfile.NamedTemporaryFile(prefix='vh_upload_', suffix='.mp4', delete=False) as temp:
                         temp_path = Path(temp.name)
                         temp.write(video.getbuffer())
+                    if target[1] == 'tiktok':
+                        caption += ' ' + marker(targets[target]['digest'])
                     with st.spinner('Đang chuyển dữ liệu qua USB...'):
                         result = transfer_to_channel(
                             db, *target, video.getbuffer(),

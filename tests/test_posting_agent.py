@@ -37,7 +37,7 @@ class AgentTests(unittest.TestCase):
 
     @patch('posting_agent.publish', return_value='123')
     def test_dual_platform_and_history(self, publish):
-        self.assertEqual(self.states(), {'facebook': 'planned', 'tiktok': 'review'})
+        self.assertEqual(self.states(), {'facebook': 'planned', 'tiktok': 'planned'})
         self.assertEqual(len(core.list_queue_items(self.db)), 1)
         self.assertEqual(self.db.execute('SELECT count(*) FROM agent_jobs').fetchone()[0], 2)
         with self.assertRaises(ValueError):
@@ -46,7 +46,7 @@ class AgentTests(unittest.TestCase):
         with patch('posting_agent.status', return_value='https://www.facebook.com/reel/123'):
             agent.tick(self.db, self.due)
         publish.assert_called_once()
-        self.assertEqual(self.states(), {'facebook': 'done', 'tiktok': 'review'})
+        self.assertEqual(self.states(), {'facebook': 'done', 'tiktok': 'planned'})
         self.assertTrue(self.db.execute("SELECT url FROM publications WHERE platform='facebook'").fetchone()[0])
 
     @patch('posting_agent.publish', side_effect=TimeoutError())
@@ -68,6 +68,26 @@ class AgentTests(unittest.TestCase):
         publish.assert_not_called()
 
 
+    @patch('posting_agent.Phone')
+    def test_phone_without_tiktok_token(self, phone):
+        from tiktok_phone import marker
+        self.db.execute("UPDATE agent_channels SET enabled=0 WHERE platform='facebook'")
+        self.db.execute("INSERT INTO phone_opt_in VALUES('cats')")
+        job = self.db.execute("SELECT * FROM agent_jobs WHERE platform='tiktok'").fetchone()
+        profile = [{'text': '@cats'}, {'text': 'Hồ sơ'}, {'text': 'Sửa hồ sơ'}]
+        device = phone.return_value
+        device.profile.return_value = profile
+        device.send.return_value = '/sdcard/Movies/ViralHunter/a.mp4'
+        with patch('posting_agent.token', side_effect=AssertionError('TikTok token requested')):
+            agent.tick(self.db, self.due)
+            self.assertEqual(self.states()['tiktok'], 'profile')
+            profile.append({'content-desc': 'Video ' + marker(job['digest']) + ' 12 lượt xem'})
+            agent.tick(self.db, self.due)
+            self.assertEqual(self.states()['tiktok'], 'done')
+            device.send.assert_called_once()
+            self.assertEqual(core.list_queue_items(self.db)[0]['status'], 'posted')
+
+
 class ConnectorTests(unittest.TestCase):
     @patch('posting_agent.load_settings', return_value={'OLLAMA_URL': 'http://localhost', 'OLLAMA_MODEL': 'test'})
     @patch('posting_agent.requests.post')
@@ -87,19 +107,3 @@ class ConnectorTests(unittest.TestCase):
         job = dict(platform='facebook', channel='123', caption='Hello')
         job['remote'] = agent.publish(job, 'secret', b'video')
         self.assertEqual(agent.status(job, 'secret'), 'https://www.facebook.com/reel/1')
-
-    @patch('posting_agent.requests.put')
-    @patch('posting_agent.api')
-    def test_tiktok_account_and_privacy(self, api, upload):
-        account = dict(creator_username='cats', privacy_level_options=['SELF_ONLY'])
-        api.side_effect = [account, account, account, dict(upload_url='https://example.org', publish_id='1')]
-        job = dict(platform='tiktok', channel='dogs', caption='Hello', privacy='PUBLIC_TO_EVERYONE')
-        with self.assertRaises(ValueError):
-            agent.publish(job, 'secret', b'video')
-        job['channel'] = 'cats'
-        with self.assertRaises(ValueError):
-            agent.publish(job, 'secret', b'video')
-        upload.assert_not_called()
-        job['privacy'] = 'SELF_ONLY'
-        self.assertEqual(agent.publish(job, 'secret', b'video'), '1')
-        upload.assert_called_once()

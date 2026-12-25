@@ -100,6 +100,7 @@ def initialize(db):
     CREATE TABLE IF NOT EXISTS agent_channels(
         platform TEXT, channel TEXT, topic TEXT, clock TEXT, enabled INTEGER DEFAULT 1,
         PRIMARY KEY(platform,channel));
+    CREATE TABLE IF NOT EXISTS phone_opt_in(channel TEXT PRIMARY KEY);
     CREATE TABLE IF NOT EXISTS agent_jobs(
         id INTEGER PRIMARY KEY AUTOINCREMENT, platform TEXT, channel TEXT, due TEXT, item_id INTEGER,
         filename TEXT, digest TEXT, caption TEXT, state TEXT, method TEXT,
@@ -233,7 +234,7 @@ def _confirm_post(db, item_id, platform, url):
             or parsed.username is not None or not parsed.path.strip('/')):
         raise ValueError('Cần đường dẫn HTTPS của bài đăng đúng nền tảng.')
     if db.execute('''UPDATE publications SET url=?, posted_at=?
-                     WHERE item_id=? AND platform=? AND url='' ''',
+                     WHERE item_id=? AND platform=? AND posted_at IS NULL ''',
                   (url, utc_now(), item_id, platform)).rowcount != 1:
         raise ValueError('Video đã xác nhận đăng hoặc chưa được phân kênh.')
     if platform == 'tiktok':
@@ -266,7 +267,7 @@ def update_queue_item(db, item_id, *, title, topic, caption, status, tiktok_url=
         db.execute('BEGIN IMMEDIATE')
         old = db.execute('SELECT * FROM publications WHERE item_id=?', (item_id,)).fetchall()
         tt = next((entry for entry in old if entry['platform'] == 'tiktok'), None)
-        if tt and tt['url']:
+        if tt and tt['posted_at']:
             if status != 'posted' or tiktok_url.strip() != tt['url']:
                 raise ValueError('Không thể xóa hoặc đổi bài TikTok đã xác nhận.')
         elif status == 'posted':

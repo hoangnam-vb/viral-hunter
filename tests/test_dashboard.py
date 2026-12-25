@@ -110,6 +110,70 @@ class DashboardTest(unittest.TestCase):
             self.assertEqual(post.call_args.args[0], endpoint)
             self.assertEqual(post.call_args.kwargs['json']['model'], 'qwen3:8b')
 
+    def test_history_separates_channels_platforms_and_pending_posts(self):
+        db = core.connect(self.db)
+        self.addCleanup(db.close)
+        core.initialize(db)
+        for n, channel in enumerate(['A', 'B', 'A', 'C']):
+            item = core.create_queue_item(db, str(n))
+            core.update_queue_item(db, item, title=f'Clip {n}', topic='', caption='', status='ready')
+            for network in ('tiktok', 'facebook'):
+                core.schedule_video(db, item, network, channel, str(n).encode())
+                if n != 3 and (network == 'tiktok' or n == 0):
+                    core.confirm_post(db, item, network, f'https://www.{network}.com/video/{n}')
+        app = self.app('🕘 Lịch sử đăng')
+        self.assertEqual(app.dataframe[0].value['Video'].tolist(), ['Clip 2', 'Clip 0'])
+        app.selectbox(key='history_tiktok').select('B').run()
+        self.assertEqual(app.dataframe[0].value['Video'].tolist(), ['Clip 1'])
+        app.selectbox(key='history_tiktok').select('C').run()
+        self.assertFalse(app.dataframe)
+        next(r for r in app.radio if r.label == 'Nền tảng đăng').set_value('facebook').run()
+        self.assertEqual(app.dataframe[0].value['Bài đăng'].tolist(), ['https://www.facebook.com/video/0'])
+
+    def test_channel_forms_and_android_targets(self):
+        db = core.connect(self.db)
+        self.addCleanup(db.close)
+        core.initialize(db)
+        item = core.create_queue_item(db, 'Test')
+        core.update_queue_item(db, item, title='Test', topic='', caption='', status='ready')
+        app = self.app('🎬 Content Queue')
+        self.assertIn('Kênh Facebook', [w.label for w in app.selectbox])
+        core.schedule_video(db, item, 'facebook', 'FB1', b'video')
+        core.schedule_video(db, item, 'tiktok', 'TT1', b'video')
+        app = self.app('📱 Đăng qua Android')
+        targets = next(w for w in app.selectbox if w.label == 'Video và kênh nhận')
+        self.assertEqual(len(targets.options), 2)
+
+    def test_shared_scans_and_saved_tiktok_metrics_without_csv(self):
+        db = core.connect(self.db)
+        self.addCleanup(db.close)
+        core.initialize(db)
+        vid = core.upsert_video(db, platform='youtube', external_id='shared',
+                                url='https://www.youtube.com/watch?v=shared',
+                                title='Shared video', published_at=core.utc_now())
+        core.add_snapshot(db, vid, 100, observed_at='2025-01-01T00:00:00+00:00')
+        db.commit()
+        for page in ['🎬 Content Queue', '📥 Nhập Facebook Reels', '📱 Đăng qua Android',
+                     '🎯 Phân tích TikTok']:
+            app = self.app(page)
+            self.assertEqual(app.dataframe[0].value['Lượt xem'].tolist(), [100])
+        self.click(app, 'Thêm vào Content Queue')
+        item = core.list_queue_items(db)[0]
+        self.assertEqual(item['source_video_id'], vid)
+        core.add_snapshot(db, vid, 200)
+        db.commit()
+        core.update_queue_item(db, item['id'], title='Original', topic='pets', caption='',
+                               status='posted', tiktok_url='https://www.tiktok.com/@test/video/123')
+        app = self.app('🎯 Phân tích TikTok')
+        self.assertEqual(app.dataframe[0].value['Lượt xem'].tolist(), [200])
+        self.assertEqual(len(app.metric), 0)
+        app.number_input[0].set_value(1000)
+        app.number_input[1].set_value(25)
+        self.click(app, 'Lưu số liệu TikTok')
+        app = self.app('🎯 Phân tích TikTok')
+        self.assertEqual(float(app.metric[0].value), 25)
+        self.assertEqual(len(core.list_queue_items(db)), 1)
+
     def test_radar_to_queue_edit_works_after_tab_reorganization(self):
         db = core.connect(self.db)
         self.addCleanup(db.close)

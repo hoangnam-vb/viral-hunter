@@ -223,7 +223,7 @@ def render_settings_page() -> None:
 | YouTube | Thu thập metadata và thống kê video công khai | Cài tại tab YouTube API |
 | AI Ollama | Tạo ý tưởng qua máy chủ Ollama của bạn | Local không cần key |
 | Facebook Reels | Nhập CSV ở mục Nhập Facebook Reels | Không cần key |
-| TikTok | Nhập CSV phân tích, tìm kiếm thủ công, tự đăng trên Android | Không cần key |
+| TikTok | Nhập số liệu trực tiếp cho video đã đăng hoặc dùng CSV tùy chọn | Không cần key |
 
 Mẫu CSV và cách điền nằm ngay tại màn hình nhập tương ứng.
 Phiên bản này chưa tích hợp API tài khoản Meta/TikTok hoặc các nhà cung cấp AI cloud.

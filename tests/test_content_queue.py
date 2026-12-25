@@ -3,7 +3,8 @@ import unittest
 from datetime import datetime, timezone
 
 from core import (initialize, upsert_video, create_queue_item, list_queue_items,
-                  update_queue_item, record_android_transfer)
+                  update_queue_item, record_android_transfer, schedule_video,
+                  confirm_post, transfer_to_channel)
 
 
 class ContentQueueTests(unittest.TestCase):
@@ -27,6 +28,44 @@ class ContentQueueTests(unittest.TestCase):
         self.assertTrue(create_queue_item(self.db, 'Tu quay video') > 0)
         initialize(self.db)
         self.assertEqual(len(list_queue_items(self.db)), 1)
+
+    def ready(self):
+        item = create_queue_item(self.db, 'A')
+        update_queue_item(self.db, item, title='A', topic='', caption='', status='ready')
+        return item
+
+    def test_channel_guard(self):
+        item, other = self.ready(), self.ready()
+        for platform, url in [('tiktok', 'https://www.tiktok.com/@a/video/123'),
+                              ('facebook', 'https://www.facebook.com/reel/123')]:
+            schedule_video(self.db, item, platform, 'A', b'video')
+            with self.assertRaises(ValueError):
+                schedule_video(self.db, item, platform, 'B', b'edited')
+            with self.assertRaises(ValueError):
+                schedule_video(self.db, other, platform, 'B', b'video')
+            with self.assertRaises(ValueError):
+                confirm_post(self.db, item, platform, 'https://example.com/123')
+            confirm_post(self.db, item, platform, url)
+            with self.assertRaises(ValueError):
+                confirm_post(self.db, item, platform, url)
+            schedule_video(self.db, other, platform, 'B', b'other')
+        initialize(self.db)
+        with self.assertRaises(ValueError):
+            update_queue_item(self.db, item, title='A', topic='', caption='', status='ready')
+        self.assertEqual(self.db.execute("SELECT count(*) FROM publications WHERE url<>''").fetchone()[0], 2)
+
+    def test_channel_transfer_retry(self):
+        item = self.ready()
+        schedule_video(self.db, item, 'facebook', 'A', b'video')
+        def fail():
+            raise OSError('USB')
+        with self.assertRaises(OSError):
+            transfer_to_channel(self.db, item, 'facebook', b'video', fail)
+        with self.assertRaises(ValueError):
+            transfer_to_channel(self.db, item, 'facebook', b'other', fail)
+        transfer_to_channel(self.db, item, 'facebook', b'video', lambda: {})
+        with self.assertRaises(ValueError):
+            transfer_to_channel(self.db, item, 'facebook', b'video', fail)
 
     def test_add_source_and_prevent_duplicate_or_empty_idea(self):
         item = create_queue_item(self.db, 'Kiem tra meo vat', 'meo_vat', self.source)

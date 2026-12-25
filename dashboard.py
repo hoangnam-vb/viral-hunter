@@ -385,8 +385,15 @@ def channel_panel(db, item, publications):
             st.markdown(f'**{label}**')
             if entry:
                 st.text(entry['channel'])
+                if entry['posted_at'] and not entry['url']:
+                    st.success('Đã xác minh qua hồ sơ Android · chưa có link')
+                    continue
                 if entry['url']:
                     safe_source_button('Đã đăng · Xem bài', entry['url'])
+                    continue
+                if db.execute('SELECT 1 FROM agent_jobs WHERE item_id=? AND platform=?',
+                              (item['id'], platform)).fetchone():
+                    st.info('Đang quản lý tại Agent đăng video.')
                     continue
                 st.caption('Đã chuyển Android' if entry['sent'] else 'Đã phân kênh')
                 with st.form('confirm_' + key):
@@ -433,9 +440,9 @@ def history_page(db):
     if not channel:
         st.caption('Các bài cũ chưa có tên kênh. Thời gian hiển thị là lần cập nhật đã lưu.')
     rows = db.execute("""
-        SELECT p.item_id, p.posted_at, p.url, q.title, q.topic
+        SELECT p.item_id, p.posted_at, p.url, p.digest, q.title, q.topic
         FROM publications p JOIN content_queue q ON q.id=p.item_id
-        WHERE p.platform=? AND p.url<>'' AND p.posted_at IS NOT NULL
+        WHERE p.platform=? AND p.posted_at IS NOT NULL
           AND CASE WHEN p.digest IS NULL THEN '' ELSE p.channel END = ?
         ORDER BY p.posted_at DESC, p.item_id DESC
     """, (platform, channel)).fetchall()
@@ -443,7 +450,7 @@ def history_page(db):
         st.info('Kênh này chưa có bài được xác nhận. Sau khi đăng, lưu link bài trong Phân kênh.')
         return
     st.subheader(f'{len(rows)} video đã đăng')
-    st.caption('Giờ Việt Nam (UTC+7) · Chỉ tính bài đã lưu link trong Viral Hunter.')
+    st.caption('Giờ Việt Nam (UTC+7) · Bài xác minh trên Android có thể chưa có link.')
     data = pd.DataFrame([{
         'Video': row['title'],
         'Xác nhận lúc' if channel else 'Cập nhật lúc':
@@ -457,7 +464,7 @@ def history_page(db):
 
 def queue_page(db) -> None:
     hero('Content Queue · Facebook & TikTok',
-         'Từ ý tưởng gốc đến đăng bằng Android. Không tự động đăng hoặc sử dụng video nguồn.',
+         'Từ ý tưởng gốc đến đăng bằng Android. Đặt lịch tự động tại Agent đăng video.',
          '02 / Quản lý sản xuất')
     selected_summary = st.empty()
     list_tab, edit_tab, new_tab, library = st.tabs(
@@ -481,7 +488,7 @@ def queue_page(db) -> None:
             df = pd.DataFrame([{
                 'ID': q['id'], 'Ý tưởng': q['title'], 'Series': q['topic'],
                 'Trạng thái': QUEUE_LABELS[q['status']],
-                **{name: (('Đã đăng · ' if entry['url'] else 'Đã phân · ') + entry['channel']
+                **{name: (('Đã đăng · ' if entry['posted_at'] else 'Đã phân · ') + entry['channel']
                           if (entry := publications.get((q['id'], network))) else 'Chưa phân')
                    for network, name in [('facebook', 'Facebook'), ('tiktok', 'TikTok')]},
                 'Nguồn': q['source_platform'] or 'Tự tạo',
@@ -592,7 +599,7 @@ def performance_page(db) -> None:
     with library:
         source_library(db)
     with entry:
-        posted = {q['tiktok_url']: q for q in list_queue_items(db) if q['status'] == 'posted'}
+        posted = {q['tiktok_url']: q for q in list_queue_items(db) if q['status'] == 'posted' and q['tiktok_url']}
         if not posted:
             st.info('Đánh dấu Đã đăng và lưu link TikTok trong Content Queue để nhập số liệu tại đây.')
         else:
@@ -696,14 +703,17 @@ def android_page(db) -> None:
         else:
             st.info('Chưa kiểm tra kết nối trong phiên này.')
     with transfer_tab:
+        from tiktok_phone import marker
         st.caption('Chọn MP4 bạn có quyền sử dụng. Sau khi chuyển, mở tab Sau khi chuyển để đăng bằng điện thoại.')
         targets = {(r['item_id'], r['platform']): r for r in db.execute("""
             SELECT p.*, q.title, q.caption FROM publications p JOIN content_queue q ON q.id=p.item_id
-            WHERE p.sent=0 AND p.url='' AND q.status IN ('ready','transferred','posted')""")}
+            WHERE NOT EXISTS(SELECT 1 FROM agent_jobs j WHERE j.item_id=p.item_id AND j.platform=p.platform) AND p.sent=0 AND p.url='' AND q.status IN ('ready','transferred','posted')""")}
         target = st.selectbox('Video và kênh nhận', list(targets),
                               format_func=lambda k: f"#{k[0]} · {k[1]} · {targets[k]['channel']} · {targets[k]['title']}")
         if not targets:
             st.info('Chưa có lượt chuyển mới. Mở Content Queue → Chi tiết & tiến độ → Phân kênh.')
+        if target and target[1] == 'tiktok':
+            st.info('Giữ mã này trong caption khi đăng để agent tự kiểm tra hồ sơ · ' + marker(targets[target]['digest']))
         with st.form(f'android_handoff_{target}', border=True):
             st.markdown('**Chuẩn bị gói chuyển sang điện thoại**')
             video = st.file_uploader('Video MP4 do bạn sở hữu hoặc đã được cấp phép',
@@ -732,6 +742,8 @@ def android_page(db) -> None:
                     with tempfile.NamedTemporaryFile(prefix='vh_upload_', suffix='.mp4', delete=False) as temp:
                         temp_path = Path(temp.name)
                         temp.write(video.getbuffer())
+                    if target[1] == 'tiktok':
+                        caption += ' ' + marker(targets[target]['digest'])
                     with st.spinner('Đang chuyển dữ liệu qua USB...'):
                         result = transfer_to_channel(
                             db, *target, video.getbuffer(),
@@ -780,9 +792,9 @@ with st.sidebar:
       <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/>
       <path d="M12 12L22 2"/></svg>Viral Hunter <b>AI</b></div>''', unsafe_allow_html=True)
     st.divider()
-    icons = ['radar', 'upload_file', 'movie', 'history', 'monitoring', 'smartphone',
+    icons = ['radar', 'upload_file', 'movie', 'schedule', 'history', 'monitoring', 'smartphone',
              'settings', 'vital_signs', 'bug_report']
-    pages = ['📈 Radar xu hướng', '📥 Nhập Facebook Reels', '🎬 Content Queue', '🕘 Lịch sử đăng',
+    pages = ['📈 Radar xu hướng', '📥 Nhập Facebook Reels', '🎬 Content Queue', '🤖 Agent đăng video', '🕘 Lịch sử đăng',
              '🎯 Phân tích TikTok', '📱 Đăng qua Android', '⚙️ Cài đặt',
              '🩺 Chẩn đoán hệ thống', '🚨 Trung tâm lỗi']
     page = st.radio('Điều hướng', pages, key='navigation', label_visibility='collapsed',
@@ -792,7 +804,7 @@ with st.sidebar:
         st.caption(':green[●] YouTube · Đã cấu hình')
     else:
         st.caption(':orange[●] YouTube · Chưa có khóa API')
-    st.caption('Dữ liệu lưu trên máy của bạn. Bạn tự xác nhận đăng trên TikTok.')
+    st.caption('Dữ liệu lưu trên máy của bạn. Quản lý lịch trong Agent đăng video.')
 
 with diag.monitor(page):
     if page == '🩺 Chẩn đoán hệ thống':
@@ -815,6 +827,9 @@ with diag.monitor(page):
                 reels_page(connection)
             elif page == '🎬 Content Queue':
                 queue_page(connection)
+            elif page == '🤖 Agent đăng video':
+                from agent_page import render
+                render(connection)
             elif page == '🕘 Lịch sử đăng':
                 history_page(connection)
             else:
@@ -823,5 +838,5 @@ with diag.monitor(page):
             connection.close()
 
 st.divider()
-st.caption('Viral Hunter AI • Chỉ nghiên cứu xu hướng. Video gốc cần được sở hữu hoặc cấp quyền; '
+st.caption('Viral Hunter AI • Video gốc cần được sở hữu hoặc cấp quyền; '
            'kết quả đối chiếu TikTok không bảo đảm tìm thấy mọi bản trùng.')

@@ -27,14 +27,15 @@ The launcher runs `bootstrap_windows.ps1`, which:
 
 ## Configure connections inside the app
 
-All credentials and connection settings used by this version are configured in **Cài đặt**; no manual `.env` editing is needed. The page has four tabs:
+YouTube, Ollama and Android settings are in **Cài đặt**. Publishing tokens go in the local .env file.
+
 
 | Tab | What to configure |
 |---|---|
 | **YouTube API** | Save or replace your key, remove the local saved key, and explicitly test the saved key. Detailed instructions and Google Cloud links are next to the input. |
 | **AI Ollama** | Save the server URL and model, then check whether the server responds and the model is installed. Local Ollama does not need an API key. |
 | **Android / ADB** | Optionally set the full path to `adb.exe`; leave it empty to use automatic discovery. |
-| **Facebook & TikTok** | Explains the current CSV/manual workflows. This version does not connect to Meta/TikTok account APIs or cloud AI providers, so there are no token fields for those services. |
+| **Facebook & TikTok** | Explains the current CSV/manual workflows. For API posting see Agent đăng video.
 
 ### Get a YouTube key
 
@@ -211,4 +212,15 @@ Quy tắc áp dụng trong dashboard dùng chung một cơ sở dữ liệu SQLi
 
 ### Lịch sử đăng
 
-Mở **Lịch sử đăng**, chọn TikTok hoặc Facebook Reels rồi chọn tên kênh. Dùng tên riêng cho từng tài khoản trên cùng nền tảng. Danh sách chỉ tính bài đã xác nhận bằng link, sắp theo thời điểm xác nhận (giờ Việt Nam). Bài cũ thiếu thông tin kênh được tách riêng. Ứng dụng không tự lấy bài đăng từ mạng xã hội.
+Mở **Lịch sử đăng**, chọn TikTok hoặc Facebook Reels rồi chọn tên kênh. Dùng tên riêng cho từng tài khoản trên cùng nền tảng. Danh sách tính bài đã xác nhận bằng link hoặc qua hồ sơ Android, sắp theo thời điểm xác nhận (giờ Việt Nam). Bài cũ thiếu thông tin kênh được tách riêng. Không nhập toàn bộ lịch sử từ mạng xã hội.
+
+## Agent đăng video
+
+Mặc định chưa bật kênh nào. Chạy START_VIRAL_HUNTER.bat trên Windows và giữ máy thức, cửa sổ khởi động mở. Nếu chạy Streamlit riêng, chạy thêm `python posting_agent.py` trong cùng thư mục và môi trường Python. Chỉ dùng một tiến trình agent. Kiểm tra tín hiệu trong màn hình **Agent đăng video**.
+
+1. Thêm từng ID Trang Facebook hoặc username TikTok. Đặt giờ đăng hằng ngày theo UTC+7 và từ khóa lọc tên tệp riêng cho mỗi kênh. Bật lịch sau khi xác nhận quyền. Giờ mặc định 19:30 có thể đổi. Khi lịch đã có bài, đổi giờ chỉ áp dụng cho bài kế tiếp.
+2. Facebook cần Page access token trong .env, ví dụ AGENT_FACEBOOK_123 cho Page ID 123. Không chia sẻ token. TikTok dùng Android qua USB, không dùng API hoặc token. Mở khóa một máy đã bật USB debugging, xác nhận ADB, mở TikTok ở đúng @username và kiểm tra quyền riêng tư trước khi bật lịch. Không thao tác khác trên máy khi agent đang gửi. Mỗi lượt chỉ dùng tài khoản đang mở, không tự chuyển tài khoản.
+3. Đặt MP4 thành phẩm sở hữu hoặc có phép vào media/approved, trực tiếp trong thư mục, tối đa 200 MB. Mỗi tên tệp nên mô tả video, ví dụ meo_con_choi_bong.mp4. Chỉ đưa tệp sẵn sàng xuất bản vào đây. Các giới hạn thời lượng và định dạng của nền tảng vẫn áp dụng. Kho Radar không phải nguồn MP4. Agent quét mỗi phút, bỏ qua tệp mới ghi dưới 60 giây. Ollama nhận tối đa 80 tên tệp khớp và từ khóa, không xem nội dung hình ảnh. Nếu lỗi, chọn theo tên. Ưu tiên kênh có ít bài tự động hoàn tất hơn.
+4. Khi bật lịch TikTok, bạn cho phép agent nhấn Đăng trên máy. Agent kiểm tra Hồ sơ, chuyển MP4, kiểm tra SHA-256, mở qua Android Share và tìm các nút theo nhãn tiếng Việt hoặc Anh. Caption tự động dùng tên tệp bỏ dấu và mã công khai vh… để đối chiếu. Trễ hơn 10 phút sẽ dời sang ngày kế tiếp. Tạm dừng không thu hồi bài đã gửi.
+5. Sau khi đăng, agent quay về Hồ sơ và kiểm tra mỗi phút. Chỉ ghi lịch sử khi khớp đúng @username và mã trong video. Nếu chỉ thấy lượt xem, agent thử mở tối đa ba ô video có nhãn phù hợp. Thời gian lưu là thời điểm xác minh. Link chỉ lưu khi màn hình hiển thị link chính xác. Với chuyển thủ công qua Android, giữ mã trong caption và chạy agent để tự đối chiếu.
+6. Giao diện TikTok thay đổi theo máy. Nếu không thấy nhãn, không khớp hồ sơ hoặc bài chưa xuất hiện, kiểm tra trên điện thoại và xác nhận link trong Agent đăng video. Không gửi lại khi chưa kiểm tra. Các lịch TikTok trước khi đổi sang Android cần bật lại. Facebook tiếp tục dùng API.

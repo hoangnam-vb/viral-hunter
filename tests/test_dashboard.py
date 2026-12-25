@@ -130,6 +130,10 @@ class DashboardTest(unittest.TestCase):
         next(r for r in app.radio if r.label == 'Nền tảng đăng').set_value('facebook').run()
         self.assertEqual(app.dataframe[0].value['Bài đăng'].tolist(), ['https://www.facebook.com/video/0'])
 
+    def test_agent_disabled_by_default(self):
+        app = self.app('🤖 Agent đăng video')
+        self.assertTrue(any('Thêm kênh' in msg.value for msg in app.info))
+
     def test_channel_forms_and_android_targets(self):
         db = core.connect(self.db)
         self.addCleanup(db.close)

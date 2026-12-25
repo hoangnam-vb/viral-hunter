@@ -107,6 +107,8 @@ def connected_device(serial: str | None = None, *, adb: str | None = None) -> An
 
 
 def validate_publish_rights(status: str, evidence: str) -> None:
+    if status == 'authorized' and evidence.strip():
+        return
     if status not in {'owned', 'licensed'}:
         raise ValueError('Only owned videos or videos with verified license can be staged.')
     if status == 'licensed' and not evidence.strip():

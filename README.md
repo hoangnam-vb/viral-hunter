@@ -27,14 +27,15 @@ The launcher runs `bootstrap_windows.ps1`, which:
 
 ## Configure connections inside the app
 
-All credentials and connection settings used by this version are configured in **Cài đặt**; no manual `.env` editing is needed. The page has four tabs:
+YouTube, Ollama and Android settings are in **Cài đặt**. Publishing tokens go in the local .env file.
+
 
 | Tab | What to configure |
 |---|---|
 | **YouTube API** | Save or replace your key, remove the local saved key, and explicitly test the saved key. Detailed instructions and Google Cloud links are next to the input. |
 | **AI Ollama** | Save the server URL and model, then check whether the server responds and the model is installed. Local Ollama does not need an API key. |
 | **Android / ADB** | Optionally set the full path to `adb.exe`; leave it empty to use automatic discovery. |
-| **Facebook & TikTok** | Explains the current CSV/manual workflows. This version does not connect to Meta/TikTok account APIs or cloud AI providers, so there are no token fields for those services. |
+| **Facebook & TikTok** | Explains the current CSV/manual workflows. For API posting see Agent đăng video.
 
 ### Get a YouTube key
 
@@ -212,3 +213,13 @@ Quy tắc áp dụng trong dashboard dùng chung một cơ sở dữ liệu SQLi
 ### Lịch sử đăng
 
 Mở **Lịch sử đăng**, chọn TikTok hoặc Facebook Reels rồi chọn tên kênh. Dùng tên riêng cho từng tài khoản trên cùng nền tảng. Danh sách chỉ tính bài đã xác nhận bằng link, sắp theo thời điểm xác nhận (giờ Việt Nam). Bài cũ thiếu thông tin kênh được tách riêng. Ứng dụng không tự lấy bài đăng từ mạng xã hội.
+
+## Agent đăng video
+
+Mặc định chưa bật kênh nào. Chạy START_VIRAL_HUNTER.bat trên Windows và giữ máy thức, cửa sổ khởi động mở. Nếu chạy Streamlit riêng, chạy thêm `python posting_agent.py` trong cùng thư mục và môi trường Python. Chỉ dùng một tiến trình agent. Kiểm tra tín hiệu trong màn hình **Agent đăng video**.
+
+1. Thêm từng ID Trang Facebook hoặc username TikTok. Đặt giờ đăng hằng ngày theo UTC+7 và từ khóa lọc tên tệp riêng cho mỗi kênh. Bật lịch sau khi xác nhận quyền. Giờ mặc định 19:30 có thể đổi. Khi lịch đã có bài, đổi giờ chỉ áp dụng cho bài kế tiếp.
+2. Trong .env cục bộ, đặt token theo tên biến hiển thị. Ví dụ AGENT_FACEBOOK_123 cho Page ID 123, AGENT_TIKTOK_MYCHANNEL cho @mychannel. Không gửi token qua chat hoặc commit. Cần tự cấp và gia hạn token. Facebook cần Page access token được phép đăng Reels (pages_manage_posts và quyền đọc phù hợp). TikTok cần ứng dụng Direct Post có video.publish và token của đúng creator. Ứng dụng chưa được TikTok duyệt bị hạn chế quyền công khai. TikTok có thể không chấp thuận công cụ nội bộ. Xem [Meta Reels](https://developers.facebook.com/docs/video-api/guides/reels-publishing/) và [TikTok Direct Post](https://developers.tiktok.com/doc/content-posting-api-reference-direct-post).
+3. Đặt MP4 thành phẩm sở hữu hoặc có phép vào media/approved, trực tiếp trong thư mục, tối đa 200 MB. Mỗi tên tệp nên mô tả video, ví dụ meo_con_choi_bong.mp4. Chỉ đưa tệp sẵn sàng xuất bản vào đây. Các giới hạn thời lượng và định dạng của nền tảng vẫn áp dụng. Kho Radar không phải nguồn MP4. Agent quét mỗi phút, bỏ qua tệp mới ghi dưới 60 giây. Ollama nhận tối đa 80 tên tệp khớp và từ khóa, không xem nội dung hình ảnh. Nếu lỗi, chọn theo tên. Ưu tiên kênh có ít bài tự động hoàn tất hơn.
+4. Facebook tự gửi khi tới giờ nếu có token. TikTok cần xem trước, chọn quyền riêng tư và duyệt từng bài phi thương mại. Nếu không có token hoặc chưa duyệt, bài không được gửi. Trễ trên 10 phút sẽ dời sang ngày kế tiếp. Tạm dừng không thu hồi bài đã gửi. Hủy lịch tạm dừng kênh và giải phóng lượt đặt chỗ.
+5. Agent kiểm tra trạng thái trước khi ghi link vào Lịch sử đăng. Nếu lỗi sau khi gửi, kiểm tra trên kênh trước khi xác nhận link hoặc xếp lại. Bài riêng tư có thể không có link công khai. Khi cửa sổ bị đóng đột ngột, lượt đang gửi được chuyển sang cần kiểm tra sau một giờ kể từ giờ hẹn.

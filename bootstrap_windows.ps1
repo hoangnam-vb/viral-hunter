@@ -99,8 +99,13 @@ try {
 
     $stage = 'Streamlit'
     Write-Host 'Setup complete. Opening Viral Hunter AI at http://127.0.0.1:8501'
-    & $venvPython -m streamlit run (Join-Path $root 'dashboard.py') --server.address 127.0.0.1 --browser.gatherUsageStats false
-    Assert-ExitCode 'Dashboard'
+    $agent = Start-Process -FilePath $venvPython -ArgumentList 'posting_agent.py' -WorkingDirectory $root -NoNewWindow -PassThru
+    try {
+        & $venvPython -m streamlit run (Join-Path $root 'dashboard.py') --server.address 127.0.0.1 --browser.gatherUsageStats false
+        Assert-ExitCode 'Dashboard'
+    } finally {
+        if (-not $agent.HasExited) { $agent.Kill() }
+    }
 } catch {
     $failure = $_.Exception.GetType().Name
     $rc = if ($stage -eq 'PythonInstall' -and $process) { $process.ExitCode } elseif ($LASTEXITCODE) { $LASTEXITCODE } else { $null }

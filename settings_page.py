@@ -226,5 +226,5 @@ def render_settings_page() -> None:
 | TikTok | Nhập số liệu trực tiếp cho video đã đăng hoặc dùng CSV tùy chọn | Không cần key |
 
 Mẫu CSV và cách điền nằm ngay tại màn hình nhập tương ứng.
-Phiên bản này chưa tích hợp API tài khoản Meta/TikTok hoặc các nhà cung cấp AI cloud.
+Để kết nối API đăng video, mở Agent đăng video → Thêm kênh và đặt giờ.
 ''')

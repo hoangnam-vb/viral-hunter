@@ -97,6 +97,14 @@ def initialize(db):
     );
     INSERT OR IGNORE INTO publications(item_id, platform, channel, url, posted_at)
         SELECT id, 'tiktok', 'Kênh cũ', tiktok_url, updated_at FROM content_queue WHERE status='posted';
+    CREATE TABLE IF NOT EXISTS agent_channels(
+        platform TEXT, channel TEXT, topic TEXT, clock TEXT, enabled INTEGER DEFAULT 1,
+        PRIMARY KEY(platform,channel));
+    CREATE TABLE IF NOT EXISTS agent_jobs(
+        id INTEGER PRIMARY KEY AUTOINCREMENT, platform TEXT, channel TEXT, due TEXT, item_id INTEGER,
+        filename TEXT, digest TEXT, caption TEXT, state TEXT, method TEXT,
+        privacy TEXT, remote TEXT, UNIQUE(platform,channel,due),
+        FOREIGN KEY(item_id,platform) REFERENCES publications(item_id,platform));
     CREATE TABLE IF NOT EXISTS tiktok_metrics (
         video_url TEXT PRIMARY KEY,
         views INTEGER NOT NULL CHECK(views >= 0),
@@ -237,7 +245,7 @@ def transfer_to_channel(db, item_id, platform, data, send):
     # Keep validation and the handoff serialized across Streamlit sessions.
     with db:
         if db.execute("""UPDATE publications SET sent=1 WHERE item_id=? AND platform=?
-                         AND sent=0 AND url='' AND digest=?""",
+                         AND NOT EXISTS(SELECT 1 FROM agent_jobs j WHERE j.item_id=publications.item_id AND j.platform=publications.platform) AND sent=0 AND url='' AND digest=?""",
                       (item_id, platform, hashlib.sha256(data).hexdigest())).rowcount != 1:
             raise ValueError('Tệp không khớp, chưa phân kênh hoặc đã chuyển / đăng.')
         result = send()
